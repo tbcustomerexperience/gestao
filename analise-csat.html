@@ -622,7 +622,7 @@ async function doImport(){
       const batch=withCom.slice(i,i+B);
       $('upStatus').textContent=`Lendo comentários ${i+1}–${Math.min(i+B,withCom.length)} de ${withCom.length}…`;bar.style.width=(100*i/withCom.length)+'%';
       let res=null;
-      if(sample){try{res=await sample.json(aiPrompt(batch),{modelTier:'default'})}catch(e){if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,4000))}}
+      if(sample){try{res=await sample.json(aiPrompt(batch),jsonOpts(SCHEMA_SUG,'itens'))}catch(e){if(e&&e.code==='rate_limited')await new Promise(r=>setTimeout(r,4000))}}
       batch.forEach((r,j)=>{const o=Array.isArray(res)?res.find(x=>String(x.id)===String(j)):null;r.ai=o&&RELS.includes(o.rel)?{rel:o.rel,area:AREAS.includes(o.area)?o.area:null,causa:CAUSAS.includes(o.causa)?o.causa:null,res:String(o.resumo||'').slice(0,200),src:'Claude'}:rules(r)});
     }
   }
@@ -678,6 +678,15 @@ async function pdfText(file){
   return out.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 const IN_CLAUDE=typeof claude!=='undefined'&&!!claude.use;
+const S_STR={type:'string'};
+const SCHEMA_AG={type:'object',properties:{ticket:S_STR,cliente:S_STR,nota:{type:['integer','null']},
+  rel:{type:'string',enum:['Atendimento','Ambos','Outra área','Avaliação incorreta','Revisar']},decisao:{type:'string',enum:['Manter','Expurgar','Revisar']},
+  area:S_STR,causa:S_STR,confianca:{type:'string',enum:['alta','média','baixa']},veredito:S_STR,justificativa:S_STR,
+  evidencias:{type:'array',items:{type:'object',properties:{autor:S_STR,quando:S_STR,trecho:S_STR},required:['autor','trecho']}},
+  acertos:{type:'array',items:S_STR},melhorias:{type:'array',items:S_STR},proximo_passo:S_STR},
+  required:['rel','decisao','area','causa','confianca','veredito','justificativa','evidencias','acertos','melhorias','proximo_passo']};
+const SCHEMA_SUG={type:'object',properties:{itens:{type:'array',items:{type:'object',properties:{id:{type:'integer'},rel:S_STR,area:S_STR,causa:S_STR,resumo:S_STR},required:['id','rel','area','causa','resumo']}}},required:['itens']};
+const jsonOpts=(schema,unwrap)=>IN_CLAUDE?{modelTier:'default'}:{schema,unwrap};
 const KEYLS='tb-csat-apikey';
 const MODELS={rapida:['claude-haiku-5-5','Rápida'],completa:['claude-sonnet-5-5','Completa']};
 function apiModelKey(){try{return localStorage.getItem('tb-csat-model')||'rapida'}catch(e){return 'rapida'}}
@@ -685,12 +694,12 @@ function apiModel(){return (MODELS[apiModelKey()]||MODELS.rapida)[0]}
 function apiKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
 function apiSample(){
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  const call=async(input,opts={})=>{
+  const call=async(input,opts={},extra={})=>{
     const messages=typeof input==='string'?[{role:'user',content:input}]:input;
     let r=null,txt='';
     for(let tent=0;tent<4;tent++){
       try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-        body:JSON.stringify({model:apiModel(),max_tokens:4000,messages})})}
+        body:JSON.stringify({model:apiModel(),max_tokens:4000,messages,...extra})})}
       catch(e){r=null}
       if(r&&r.ok)break;
       const st=r?r.status:0;
@@ -703,9 +712,16 @@ function apiSample(){
       throw {code:r.status===401?'bad_key':/credit balance/.test(low)?'no_credit':r.status===404||/model/.test(low)&&r.status===400?'model':r.status===429?'rate_limited':r.status===529||r.status>=500?'overloaded':'api',message:msg};}
     const j=await r.json();const text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
     if(j.stop_reason==='max_tokens')throw {code:'parse',message:'A resposta da IA foi cortada.'};
-    if(opts.onText)opts.onText({text,delta:text});return {text};
+    const tool=(j.content||[]).find(c=>c.type==='tool_use');
+    if(opts.onText)opts.onText({text,delta:text});return {text,tool:tool?tool.input:null};
   };
-  call.json=async(input,opts)=>{const {text}=await call(input,opts);const m=text.match(/[\[{][\s\S]*[\]}]/);
+  call.json=async(input,opts={})=>{
+    if(opts.schema){
+      const {tool}=await call(input,opts,{tools:[{name:'registrar',description:'Registra o resultado da análise no painel.',input_schema:opts.schema}],tool_choice:{type:'tool',name:'registrar'}});
+      if(tool&&typeof tool==='object')return opts.unwrap?tool[opts.unwrap]:tool;
+      throw {code:'parse',message:'A IA não devolveu o resultado estruturado.'};
+    }
+    const {text}=await call(input,opts);const m=text.match(/[\[{][\s\S]*[\]}]/);
     try{return JSON.parse(m?m[0]:text)}catch(e){throw {code:'parse',message:'A resposta da IA não veio em JSON válido.'}}};
   return call;
 }
@@ -750,7 +766,7 @@ async function analyze(txt,label,pre){
   const it={id:agSeq++,label,txt,row:findRow(txt,label),res:null,err:null,msgs:[],busy:true,stage:'Analisando com IA…',t0:Date.now(),tZd:pre&&pre.tZd};agItems.unshift(it);renderAg();
   const sample=await getSample();
   if(!sample){it.busy=false;it.err='Para usar o agente fora do Claude, salve a chave da API da Anthropic no quadro ao lado.';renderAg();return}
-  try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'default'});it.tAi=Math.round((Date.now()-it.t0)/1000);it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
+  try{const r=await sample.json(agPrompt(txt,it.row),jsonOpts(SCHEMA_AG));it.tAi=Math.round((Date.now()-it.t0)/1000);it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
   catch(e){it.err=e&&e.code==='no_credit'?'Sem saldo na API da Anthropic. Adicione créditos no Console.':e&&e.code==='overloaded'?'A API da Anthropic está sobrecarregada agora (tentei 4 vezes).':e&&e.code==='model'?'O modelo escolhido não está disponível para esta chave. Troque o modo de análise.':e&&e.code==='parse'?'A resposta da IA veio incompleta.':e&&e.code==='network'?'Sem conexão com a API da Anthropic.':e&&e.code==='bad_key'?'A chave da API foi recusada. Confira se está correta e ativa.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta página.':e&&e.code==='rate_limited'?'Muitas análises seguidas. Aguarde alguns segundos e tente de novo.':'Não foi possível analisar agora.';it.det=e&&e.message&&!['bad_key','no_credit','parse','network'].includes(e.code)?String(e.message).slice(0,240):''}
   it.busy=false;if(it.res&&it.res.decisao!=='Revisar')saveIA(it);renderAg();
 }
