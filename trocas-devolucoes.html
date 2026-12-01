@@ -579,6 +579,11 @@ const L = (() => {
       S.vtex = S.vtex || {};
       S.est.forEach(e => e.k.forEach(k => { const v = inv.get(k); if (v) S.vtex[k] = v; }));
     }
+    // pedidos ainda sem TBS: procura na ligação TBS ↔ VTEX guardada dos BIs anteriores (últimos 12 meses)
+    if (S.bi && Object.keys(S.bi).length && S.prod.some(r => !r.tbs)) {
+      const inv = new Map(); Object.values(S.bi).forEach(t => t.split('|').forEach(x => { const i = x.indexOf(':'); if (i > 0) inv.set(x.slice(i + 1), 'TBS-' + x.slice(0, i)); }));
+      S.prod.forEach(r => { if (!r.tbs) { const t = inv.get(r.p); if (t) { r.tbs = t; n.bi++; } } });
+    }
     if (f.corr.length) { const m = new Map(S.corr.map(c => [c.p, c])); f.corr.forEach(c => m.set(c.p, c)); S.corr = [...m.values()]; }
     if (f.lanc.length) S.lanc = [...new Set(S.lanc.concat(f.lanc))];
     S.prod.sort((a,b) => a.d.localeCompare(b.d) || a.p.localeCompare(b.p));
