@@ -116,8 +116,10 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:160px}
 .stline{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
 .stline .warn{color:var(--warn)}.linkbtn{background:none;border:0;padding:0;color:var(--gold2);cursor:pointer;font-size:12.5px;text-decoration:underline}
-.agcfg{padding:12px 16px}.agcfg summary{cursor:pointer;font-weight:600;font-size:14px}
-.cfg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:12px}
+.agcfg{padding:12px 16px}
+.kbg{margin-top:10px}.kbg h4{font-size:12px;color:var(--mut);margin:0 0 4px;font-weight:600}.kbi{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.kbi p{margin:0;flex:1}.kbi textarea{flex:1}.kbi .acts{display:flex;gap:10px;flex:none}
+.teach{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px}.teach textarea{width:100%;min-height:60px}.agcfg summary{cursor:pointer;font-weight:600;font-size:14px}
+.cfg3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:12px}
 .agcfg textarea{width:100%;min-height:140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
 .fld{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px;width:100%}
 .iad{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}.iad summary{cursor:pointer;color:var(--gold2);font-weight:600;font-size:13px}.iad[open]{padding-bottom:12px}.iad[open] summary{margin-bottom:8px}
@@ -211,11 +213,20 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <section class="view band" id="v-agente"><div class="wrap">
   <div class="card agbar" id="agZd"></div>
+  <details class="card agcfg" id="agKB" style="margin-bottom:12px">
+    <summary id="kbSum">Conhecimento do agente</summary>
+    <p class="note" style="margin:8px 0 10px">Políticas e decisões de negócio que o agente considera em toda análise. Ajuste o texto, inclua novas regras ou use "Ensinar o agente" num resultado.</p>
+    <div id="kbList"></div>
+    <form id="kbAdd" class="row" style="margin-top:12px;align-items:flex-start">
+      <select class="fld" id="kbCat" style="width:auto" aria-label="Categoria"></select>
+      <textarea class="fld" id="kbTxt" rows="2" placeholder="Nova regra. Ex.: Pedidos personalizados não têm troca." style="flex:1;min-width:220px;resize:vertical;min-height:44px"></textarea>
+      <button class="btn pri">Adicionar</button>
+    </form>
+  </details>
   <details class="card agcfg" id="agCfg">
     <summary>Configurações e outras formas de análise</summary>
     <div class="cfg3">
-      <div><h3>Conexões</h3><div id="agConn" style="margin-top:8px"></div><div id="agKey" style="margin-top:12px"></div></div>
-      <div id="agPlan"><h3>Planilha do Google</h3><p class="note" style="margin:6px 0 8px">Guarda as classificações, as análises da IA e os meses importados. Assim tudo aparece igual em qualquer navegador e para todo o time.</p><div id="syncBox2"></div></div>
+      <div><h3>Conexões</h3><div id="agConn" style="margin-top:8px"></div><div id="agKey" style="margin-top:12px"></div><div id="agName" style="margin-top:12px"></div></div>
       <div><h3>PDF ou texto</h3>
         <div class="drop" id="agDrop" style="padding:14px 12px;margin-top:8px"><p class="note" style="margin:0 0 8px">Solte o PDF do ticket (Imprimir ticket → Salvar como PDF)</p><label class="btn pri" style="display:inline-flex;align-items:center">Escolher PDF<input type="file" id="agFile" accept=".pdf,.txt" multiple hidden></label></div>
         <textarea id="agTxt" placeholder="Ou cole aqui a conversa do ticket" style="margin-top:8px;min-height:90px"></textarea>
@@ -247,7 +258,6 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <li>Vá em <b>Classificação</b>, valide as sugestões e trate as negativas sem comentário abrindo o ticket.</li>
     </ol>
     <p class="note" id="stoNote"></p>
-    <div id="syncBox" style="margin-top:10px"></div>
   </div>
 </div></section>
 </main>
@@ -308,7 +318,28 @@ function iaBody(r){
    ${r.proximo_passo?`<p style="font-size:13.5px;margin:8px 0 0"><b>Próximo passo:</b> ${esc(r.proximo_passo)}</p>`:''}`;
 }
 function lsSave(){if(!LS)return;try{localStorage.setItem('tb-csat-v1',JSON.stringify({MONTHS,DEC}))}catch(e){}}
-function lsLoad(){try{const o=JSON.parse(localStorage.getItem('tb-csat-v1')||'{}');MONTHS=o.MONTHS||{};DEC=o.DEC||{}}catch(e){}}
+const REGRAS_PADRAO=[
+ {id:'r1',cat:'Política de troca',txt:'Troca por qualquer motivo em até 30 dias e por defeito em até 90 dias. Nos dois casos é preciso cupom fiscal, NF ou alguma informação que localize os dados do titular da compra, e o pedido precisa atender à política.'},
+ {id:'r2',cat:'Política de troca',txt:'Perfumaria de casa ou pessoal só é trocada lacrada. Produto aberto não tem troca.'},
+ {id:'r3',cat:'Embalagem e presente',txt:'Não enviamos caixa de presente depois do envio/despacho do pedido (decisão de negócio). O cliente informa se é para presente na finalização do pedido.'},
+ {id:'r4',cat:'Embalagem e presente',txt:'Perfumaria nunca é embalada em caixa de presente; nesses casos são enviadas sacolas (decisão de negócio).'},
+ {id:'r5',cat:'Comercial',txt:'A Tania Bulhões não participa de Black Friday.'},
+ {id:'r6',cat:'Comercial',txt:'Não fazemos venda pelos canais de atendimento. Esses contatos são direcionados às consultoras digitais, que entram em contato e finalizam o pedido se o cliente desejar. CX não é responsável pela falta de contato da consultora.'},
+ {id:'r7',cat:'Pagamento',txt:'Cancelamento de pedido por falha no pagamento ou pelo antifraude não é responsabilidade de CX.'},
+ {id:'r8',cat:'Critério de avaliação',txt:'A pesquisa avalia o ATENDIMENTO, não a jornada. Não conta como falha do atendimento quando a insatisfação vem da jornada, da expectativa do cliente ou de uma solicitação não atendida por estar fora das políticas ou das decisões de negócio/comerciais.'}
+];
+const REGRAS_CATS=['Política de troca','Embalagem e presente','Comercial','Pagamento','Entrega','Produto','Critério de avaliação','Aprendizado','Outros'];
+let REGRAS=null;
+function regras(){return REGRAS||REGRAS_PADRAO}
+function regrasTexto(){const by={};regras().forEach(r=>{(by[r.cat]=by[r.cat]||[]).push(r.txt)});
+  return Object.entries(by).map(([c,l])=>c+':\n'+l.map(t=>'- '+t).join('\n')).join('\n')}
+async function saveRegras(list){
+  REGRAS=list;renderKB();
+  if(SH)return shPost({acao:'salvarRegras',itens:list}).catch(()=>{});
+  if(LS||!db){try{localStorage.setItem('tb-csat-regras',JSON.stringify(list))}catch(e){}return}
+  return enqueue('config/conhecimento',()=>db.doc('config/conhecimento').set({itens:list})).catch(()=>toast('Não foi possível salvar o conhecimento.'));
+}
+function lsLoad(){try{const rg=JSON.parse(localStorage.getItem('tb-csat-regras')||'null');if(Array.isArray(rg))REGRAS=rg}catch(e){}try{const o=JSON.parse(localStorage.getItem('tb-csat-v1')||'{}');MONTHS=o.MONTHS||{};DEC=o.DEC||{}}catch(e){}}
 const queues={};
 function enqueue(path,fn){const p=(queues[path]||Promise.resolve()).then(fn,fn);queues[path]=p.catch(()=>{});return p}
 /* ---------- planilha do Google (versão GitHub) ---------- */
@@ -330,38 +361,33 @@ async function shLoad(){
   const c=zdCfg();if(!c)return false;setSync('carregando');
   try{const u=c.url+(c.url.includes('?')?'&':'?')+new URLSearchParams({acao:'carregar',chave:c.key});const j=await (await fetch(u)).json();
     if(j.erro){setSync(j.erro==='sem_planilha'?'semplan':'erro');return false}
-    DEC=j.dec||{};MONTHS=j.meses||{};IA=j.ia||{};merge();fillFilters();render();setSync('ok');return true}
+    DEC=j.dec||{};MONTHS=j.meses||{};IA=j.ia||{};if(Array.isArray(j.regras)&&j.regras.length)REGRAS=j.regras;renderKB();merge();fillFilters();render();setSync('ok');return true}
   catch(e){setSync('erro');return false}
 }
 async function startSheet(){
   SH=true;LS=false;
   const ok=await shLoad();
-  if(!ok){SH=false;LS=true;lsLoad();iaLoad();merge();fillFilters();render()}
+  if(!ok){SH=false;LS=true;lsLoad();iaLoad();merge();fillFilters();render();renderSync();return}
+  const L=localData();
+  if(!L.mig&&(L.nd||L.nm||L.ni||L.regras)){
+    try{await shPost({acao:'migrar',dec:L.dec,meses:L.meses,ia:L.ia,regras:L.regras||undefined});try{localStorage.setItem('tb-csat-migrado','1')}catch(e){}
+      await shLoad();if(L.nd||L.ni)toast('Classificações deste navegador sincronizadas')}catch(e){}
+  }
+  renderSync();
 }
 function localData(){
   let o={},ia={};try{o=JSON.parse(localStorage.getItem('tb-csat-v1')||'{}')||{};ia=JSON.parse(localStorage.getItem(IALS)||'{}')||{}}catch(e){}
   const nd=Object.values(o.DEC||{}).reduce((a,m)=>a+Object.keys(m||{}).length,0),nm=Object.keys(o.MONTHS||{}).length,ni=Object.keys(ia).length;
   let mig=false;try{mig=localStorage.getItem('tb-csat-migrado')==='1'}catch(e){}
-  return {dec:o.DEC||{},meses:o.MONTHS||{},ia,nd,nm,ni,mig};
+  let rg=null;try{rg=JSON.parse(localStorage.getItem('tb-csat-regras')||'null')}catch(e){}
+  return {dec:o.DEC||{},meses:o.MONTHS||{},ia,nd,nm,ni,mig,regras:Array.isArray(rg)?rg:null};
 }
 function renderSync(){
-  const boxes=['syncBox','syncBox2'].map(i=>$(i)).filter(Boolean);if(!boxes.length)return;
-  if(IN_CLAUDE){boxes.forEach(b=>b.innerHTML='');return}
-  const el={set innerHTML(h){boxes.forEach(b=>b.innerHTML=h)}};
-  const hora=syncAt?syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-  const msg=!SH?'Hoje os dados estão salvos só neste navegador. Conecte o Zendesk (Apps Script) em Conexões para passar a usar a planilha.'
-    :syncSt==='carregando'?'Carregando dados da planilha…':syncSt==='salvando'?'Salvando na planilha…':syncSt==='erro'?'Falha ao falar com a planilha. As últimas alterações podem não ter sido salvas.'
-    :syncSt==='semplan'?'O script não tem a PLANILHA_ID configurada.':`Dados salvos na planilha do Google${hora?' · sincronizado às '+hora:''}. Valem para qualquer navegador.`;
-  const L=localData();renderStatus();
-  el.innerHTML=`<p class="note" style="margin:0 0 8px">${esc(msg)}</p>
-    ${SH?`<label class="note" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">Seu nome (registra quem classificou)<input class="fld syName" value="${esc(myName())}" placeholder="Ex.: Simone"></label>`:''}
-    ${SH&&!L.mig&&(L.nd||L.nm||L.ni)?`<button class="btn gold syMig">Enviar dados deste navegador para a planilha (${L.nd} classificações, ${L.ni} análises, ${L.nm} meses)</button>`:''}`;
-  document.querySelectorAll('.syName').forEach(nm=>nm.onchange=()=>{try{localStorage.setItem(NOMELS,nm.value.trim())}catch(e){}toast('Nome salvo');renderSync()});
-  document.querySelectorAll('.syMig').forEach(mg=>mg.onclick=async()=>{
-    const D=localData();
-    if(!await ask('Enviar dados para a planilha?',`${D.nd} classificações, ${D.ni} análises da IA e ${D.nm} meses importados deste navegador serão enviados. Se a mesma avaliação já estiver na planilha, fica a alteração mais recente.`))return;
-    try{await shPost({acao:'migrar',dec:D.dec,meses:D.meses,ia:D.ia});try{localStorage.setItem('tb-csat-migrado','1')}catch(e){}toast('Dados enviados para a planilha');await shLoad()}catch(e){}
-  });
+  renderStatus();
+  const el=$('agName');if(!el)return;
+  if(IN_CLAUDE||!SH){el.innerHTML='';return}
+  el.innerHTML=`<label class="note" style="display:flex;flex-direction:column;gap:4px">Seu nome (aparece em "classificado por")<input class="fld" id="syName" value="${esc(myName())}" placeholder="Ex.: Simone"></label>`;
+  $('syName').onchange=()=>{try{localStorage.setItem(NOMELS,$('syName').value.trim())}catch(e){}toast('Nome salvo')};
 }
 async function writeDecs(m,obj){ // obj: {key:dec}
   DEC[m]={...(DEC[m]||{}),...obj};render();
@@ -650,6 +676,8 @@ area (1 de): ${AREAS.join(' | ')}
 causa (1 de): ${CAUSAS.join(' | ')}
 Para "Atendimento" use área "Customer Experience" e uma das causas: ${CAUSAS_AT.join(', ')}. Para "Ambos", área e causa da causa principal.
 resumo: até 15 palavras em português, sem nome do cliente.
+Políticas e decisões de negócio da Tania Bulhões (siga-as ao decidir):
+${regrasTexto()}
 Responda SOMENTE um array JSON: [{"id":0,"rel":"...","area":"...","causa":"...","resumo":"..."}]
 Avaliações:
 ${JSON.stringify(batch.map((r,j)=>({id:j,nota_atendimento:r.n1,nota_solucao:r.n2,motivo_ticket:[r.mr,r.dr].filter(Boolean).join(' > '),area_ticket:r.ra,comentario:r.com})))}`;
@@ -761,6 +789,9 @@ Regras:
 Responda SOMENTE um objeto JSON:
 {"ticket":"número","cliente":"nome","nota":número ou null,"rel":"Atendimento|Ambos|Outra área|Avaliação incorreta|Revisar","decisao":"Manter|Expurgar|Revisar","area":"...","causa":"...","confianca":"alta|média|baixa","veredito":"uma frase","justificativa":"2 a 4 frases","evidencias":[{"autor":"quem","quando":"data/hora","trecho":"citação curta da conversa"}],"acertos":["o que o atendimento fez bem"],"melhorias":["o que o atendimento poderia ter feito melhor"],"proximo_passo":"ação recomendada para o caso"}
 No máximo 4 evidências, 3 acertos e 3 melhorias (listas podem ser vazias). Português do Brasil.
+Políticas e decisões de negócio da Tania Bulhões (siga-as ao decidir; quando o analista explicou corretamente uma regra destas, a negativa não é falha do atendimento):
+${regrasTexto()}
+
 ${row?`Dados da pesquisa no painel: nota atendimento ${row.n1}, nota solução ${row.n2??'—'}, comentário: ${JSON.stringify(row.com||'')}\n`:''}Histórico do ticket:
 """
 ${txt.slice(0,45000)}
@@ -796,11 +827,22 @@ function renderAg(){
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center">
         ${canApply?`<button class="btn gold" data-act="apply">Aplicar à avaliação do ticket #${esc(row.t)} (${esc(r.decisao)})</button><span class="note">situação atual: ${esc(stOf(row))}</span>`:row?'':'<span class="note">Ticket não encontrado entre as avaliações do painel.</span>'}
       </div>
+      ${it.teach?`<div class="teach"><b style="font-size:13px">O que o agente deveria ter considerado?</b><p class="note" style="margin:2px 0 6px">Vira uma regra em "Conhecimento do agente" e vale para as próximas análises.</p><textarea class="fld" data-teach placeholder="Ex.: Quando o cliente pede caixa de presente depois do despacho e o analista explica a política e oferece sacola, não é falha do atendimento."></textarea><div class="row" style="margin-top:6px"><button class="btn pri" data-act="teachSave" data-re="1">Salvar e reanalisar</button><button class="btn" data-act="teachSave">Só salvar</button><button class="linkbtn" data-act="teachOff">Cancelar</button></div></div>`:`<button class="linkbtn" data-act="teach" style="margin-top:10px">Ensinar o agente</button>`}
       <div class="chat">${it.msgs.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')}
         <form class="ask" data-act="ask"><input placeholder="Pergunte algo sobre este atendimento" aria-label="Pergunta"><button class="btn">Perguntar</button></form></div>
     </article>`}).join('');
 }
 $('agRes').addEventListener('click',async e=>{
+  const tc=e.target.closest('[data-act="teach"],[data-act="teachOff"],[data-act="teachSave"]');
+  if(tc){const it=agItems.find(x=>x.id==tc.closest('[data-i]').dataset.i);if(!it)return;const a=tc.dataset.act;
+    if(a==='teach'){it.teach=true;renderAg();return}
+    if(a==='teachOff'){it.teach=false;renderAg();return}
+    const v=(tc.closest('.teach').querySelector('[data-teach]').value||'').trim();if(!v){toast('Escreva o que o agente deveria considerar.');return}
+    const t=(it.row&&it.row.t)||(it.res&&it.res.ticket)||'';
+    await saveRegras([...regras(),{id:'r'+Date.now().toString(36),cat:'Aprendizado',txt:v+(t?' (aprendido no ticket #'+t+')':'')}]);
+    it.teach=false;toast('Aprendizado salvo no conhecimento do agente');
+    if(tc.dataset.re){agItems.splice(agItems.indexOf(it),1);analyze(it.txt,it.label,{tZd:it.tZd})}else renderAg();
+    return}
   const rt=e.target.closest('[data-act="retry"]');
   if(rt){const it=agItems.find(x=>x.id==rt.closest('[data-i]').dataset.i);if(it){agItems.splice(agItems.indexOf(it),1);analyze(it.txt,it.label,{tZd:it.tZd})}return}
   const b=e.target.closest('[data-act="apply"]');if(!b)return;const it=agItems.find(x=>x.id==b.closest('[data-i]').dataset.i);const r=it.res,row=it.row;
@@ -857,14 +899,13 @@ function renderStatus(){
   const k=apiKey(),L=localData(),parts=[];
   parts.push(zdCfg()?'Zendesk conectado':'<span class="warn">Zendesk não conectado</span>');
   parts.push(k?'IA: '+esc(MODELS[apiModelKey()][1]):'<span class="warn">Sem chave da API</span>');
-  parts.push(SH?(syncSt==='erro'?'<span class="warn">Falha ao salvar na planilha</span>':'Dados na planilha'+(syncAt?' · sincronizado às '+syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Dados só neste navegador');
-  if(SH&&!L.mig&&(L.nd||L.nm||L.ni))parts.push('<span class="warn">Há dados deste navegador ainda não enviados para a planilha</span>');
+  parts.push(SH?(syncSt==='erro'||syncSt==='semplan'?'<span class="warn">Falha ao salvar — tente de novo</span>':'Dados salvos para qualquer navegador'+(syncAt?' (às '+syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+')':'')):'<span class="warn">Dados só neste navegador</span>');
   el.innerHTML=parts.join(' · ')+' · <button class="linkbtn" id="agCfgBtn">Configurações</button>';
   $('agCfgBtn').onclick=()=>{$('agCfg').open=true;$('agCfg').scrollIntoView({behavior:'smooth',block:'start'})};
 }
 function renderZd(){
   const el=$('agZd'),conn=$('agConn');
-  if(IN_CLAUDE){el.hidden=true;$('agPlan').hidden=true;conn.innerHTML='<p class="note">A busca no Zendesk funciona na versão do painel no GitHub. Aqui, use PDF ou texto colado.</p>';$('agCfg').open=true;return}
+  if(IN_CLAUDE){el.hidden=true;conn.innerHTML='<p class="note">A busca no Zendesk funciona na versão do painel no GitHub. Aqui, use PDF ou texto colado.</p>';$('agCfg').open=true;return}
   const c=zdCfg();
   if(!c){
     el.innerHTML=`<div class="stline" style="border:0;padding:0" id="agStat"></div><p class="note" style="margin:0">Conecte o Zendesk em Configurações para buscar tickets pelo número e analisar em lote.</p>`;
@@ -922,6 +963,28 @@ async function applyBatch(){
 renderZd();
 setInterval(()=>{document.querySelectorAll('.tick').forEach(e=>{e.textContent='· '+Math.round((Date.now()-e.dataset.t0)/1000)+'s'})},1000);
 
+/* ---------- conhecimento do agente ---------- */
+let kbEdit=null;
+function renderKB(){
+  const L=$('kbList');if(!L)return;const list=regras();
+  $('kbSum').textContent=`Conhecimento do agente · ${list.length} regras`;
+  if(!$('kbCat').options.length)$('kbCat').innerHTML=REGRAS_CATS.map(c=>`<option>${esc(c)}</option>`).join('');
+  const by={};list.forEach(r=>{(by[r.cat]=by[r.cat]||[]).push(r)});
+  L.innerHTML=Object.entries(by).map(([c,l])=>`<div class="kbg"><h4>${esc(c)}</h4>${l.map(r=>kbEdit===r.id
+    ?`<div class="kbi" data-id="${esc(r.id)}"><textarea class="fld" rows="3">${esc(r.txt)}</textarea><div class="acts"><button class="linkbtn" data-kb="ok">Salvar</button><button class="linkbtn" data-kb="cancel">Cancelar</button></div></div>`
+    :`<div class="kbi" data-id="${esc(r.id)}"><p>${esc(r.txt)}</p><div class="acts"><button class="linkbtn" data-kb="edit">Editar</button><button class="linkbtn" data-kb="del">Excluir</button></div></div>`).join('')}</div>`).join('');
+}
+$('kbList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-kb]');if(!b)return;const id=b.closest('.kbi').dataset.id,act=b.dataset.kb,list=regras().map(r=>({...r}));
+  if(act==='edit'){kbEdit=id;renderKB();return}
+  if(act==='cancel'){kbEdit=null;renderKB();return}
+  if(act==='ok'){const v=b.closest('.kbi').querySelector('textarea').value.trim();if(!v)return;kbEdit=null;await saveRegras(list.map(r=>r.id===id?{...r,txt:v}:r));toast('Regra atualizada');return}
+  if(act==='del'){if(!await ask('Excluir regra?','O agente deixa de considerar esta regra nas próximas análises.'))return;await saveRegras(list.filter(r=>r.id!==id));toast('Regra excluída')}
+});
+$('kbAdd').onsubmit=async e=>{e.preventDefault();const t=$('kbTxt').value.trim();if(!t){toast('Escreva a regra.');return}
+  await saveRegras([...regras(),{id:'r'+Date.now().toString(36),cat:$('kbCat').value,txt:t}]);$('kbTxt').value='';toast('Regra adicionada')};
+renderKB();
+
 /* ---------- navegação ---------- */
 function route(){const v=(location.hash||'#indicadores').slice(1);const ok=['indicadores','classificacao','base','agente','atualizar'].includes(v)?v:'indicadores';
   document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+ok));
@@ -940,6 +1003,7 @@ async function initStore(){
   let first={d:false,m:false};const t=setTimeout(()=>{$('stoNote').textContent='Não consegui confirmar os dados salvos ainda; o que aparece pode estar desatualizado.'},10000);
   db.collection('decisoes').onSnapshot(s=>{DEC={};s.docs.forEach(d=>{DEC[d.id]={...d.data()};DOCX[d.id]=true});if(!s.metadata.fromCache){first.d=true;if(first.m)clearTimeout(t)}render()},
     e=>{clearTimeout(t);$('stoNote').textContent='As classificações salvas não puderam ser carregadas.'});
+  db.doc('config/conhecimento').onSnapshot(d=>{const v=d.exists&&d.data();if(v&&Array.isArray(v.itens))REGRAS=v.itens;renderKB()},e=>{});
   db.collection('analises').onSnapshot(s=>{const o={};s.docs.forEach(d=>{IAX[d.id]=true;Object.assign(o,d.data())});IA=o;render()},e=>{});
   db.collection('meses').onSnapshot(s=>{MONTHS={};s.docs.forEach(d=>MONTHS[d.id]=d.data());if(!s.metadata.fromCache){first.m=true;if(first.d)clearTimeout(t)}merge();fillFilters();render()},
     e=>{clearTimeout(t)});
