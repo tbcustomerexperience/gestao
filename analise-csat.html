@@ -628,15 +628,29 @@ function apiModelKey(){try{return localStorage.getItem('tb-csat-model')||'rapida
 function apiModel(){return (MODELS[apiModelKey()]||MODELS.rapida)[0]}
 function apiKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
 function apiSample(){
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const call=async(input,opts={})=>{
     const messages=typeof input==='string'?[{role:'user',content:input}]:input;
-    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:apiModel(),max_tokens:2500,messages})});
-    if(!r.ok)throw {code:r.status===401?'bad_key':r.status===429?'rate_limited':'api',message:await r.text()};
+    let r=null,txt='';
+    for(let tent=0;tent<4;tent++){
+      try{r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+        body:JSON.stringify({model:apiModel(),max_tokens:4000,messages})})}
+      catch(e){r=null}
+      if(r&&r.ok)break;
+      const st=r?r.status:0;
+      if(r&&![408,429,500,502,503,504,529].includes(st))break;
+      if(tent<3){const ra=r&&parseFloat(r.headers.get('retry-after'));await sleep((ra>0?ra*1000:0)||2000*2**tent+Math.random()*800)}
+    }
+    if(!r)throw {code:'network',message:'Sem conexão com a API da Anthropic.'};
+    if(!r.ok){txt=await r.text();let msg=txt;try{msg=JSON.parse(txt).error.message||txt}catch(e){}
+      const low=msg.toLowerCase();
+      throw {code:r.status===401?'bad_key':/credit balance/.test(low)?'no_credit':r.status===404||/model/.test(low)&&r.status===400?'model':r.status===429?'rate_limited':r.status===529||r.status>=500?'overloaded':'api',message:msg};}
     const j=await r.json();const text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
+    if(j.stop_reason==='max_tokens')throw {code:'parse',message:'A resposta da IA foi cortada.'};
     if(opts.onText)opts.onText({text,delta:text});return {text};
   };
-  call.json=async(input,opts)=>{const {text}=await call(input,opts);const m=text.match(/[\[{][\s\S]*[\]}]/);return JSON.parse(m?m[0]:text)};
+  call.json=async(input,opts)=>{const {text}=await call(input,opts);const m=text.match(/[\[{][\s\S]*[\]}]/);
+    try{return JSON.parse(m?m[0]:text)}catch(e){throw {code:'parse',message:'A resposta da IA não veio em JSON válido.'}}};
   return call;
 }
 async function getSample(){
@@ -679,14 +693,14 @@ async function analyze(txt,label,pre){
   const sample=await getSample();
   if(!sample){it.busy=false;it.err='Para usar o agente fora do Claude, salve a chave da API da Anthropic no quadro ao lado.';renderAg();return}
   try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'default'});it.tAi=Math.round((Date.now()-it.t0)/1000);it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
-  catch(e){it.err=e&&e.code==='bad_key'?'A chave da API foi recusada. Confira se está correta e ativa.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta página.':e&&e.code==='rate_limited'?'Muitas análises seguidas. Aguarde alguns segundos e tente de novo.':'Não foi possível analisar agora. Tente de novo.'}
+  catch(e){it.err=e&&e.code==='no_credit'?'Sem saldo na API da Anthropic. Adicione créditos no Console.':e&&e.code==='overloaded'?'A API da Anthropic está sobrecarregada agora (tentei 4 vezes).':e&&e.code==='model'?'O modelo escolhido não está disponível para esta chave. Troque o modo de análise.':e&&e.code==='parse'?'A resposta da IA veio incompleta.':e&&e.code==='network'?'Sem conexão com a API da Anthropic.':e&&e.code==='bad_key'?'A chave da API foi recusada. Confira se está correta e ativa.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta página.':e&&e.code==='rate_limited'?'Muitas análises seguidas. Aguarde alguns segundos e tente de novo.':'Não foi possível analisar agora.';it.det=e&&e.message&&!['bad_key','no_credit','parse','network'].includes(e.code)?String(e.message).slice(0,240):''}
   it.busy=false;if(it.res)saveIA(it);renderAg();
 }
 function renderAg(){
   const el=$('agRes');if(!agItems.length){el.innerHTML='<div class="empty card">Nenhum atendimento analisado ainda.</div>';return}
   el.innerHTML=agItems.map(it=>{
     if(it.busy)return `<div class="card"><h3>${esc(it.label)}</h3><p class="note">${esc(it.stage||'Analisando…')} <span class="tick" data-t0="${it.t0||Date.now()}"></span></p><div class="prog"><i style="width:60%"></i></div></div>`;
-    if(it.err)return `<div class="card"><h3>${esc(it.label)}</h3><p class="nocom">${esc(it.err)}</p></div>`;
+    if(it.err)return `<div class="card" data-i="${it.id}"><h3>${esc(it.label)}</h3><p class="nocom">${esc(it.err)}</p>${it.det?`<p class="note">Detalhe: ${esc(it.det)}</p>`:''}${it.txt?'<button class="btn" data-act="retry" style="margin-top:8px">Tentar de novo</button>':''}</div>`;
     const r=it.res,rel=String(r.rel||''),row=it.row,list=a=>Array.isArray(a)&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="note">—</p>';
     const canApply=row&&row.n1<=3&&canWrite&&(r.decisao==='Manter'||r.decisao==='Expurgar');
     return `<article class="card" data-i="${it.id}">
@@ -705,6 +719,8 @@ function renderAg(){
     </article>`}).join('');
 }
 $('agRes').addEventListener('click',async e=>{
+  const rt=e.target.closest('[data-act="retry"]');
+  if(rt){const it=agItems.find(x=>x.id==rt.closest('[data-i]').dataset.i);if(it){agItems.splice(agItems.indexOf(it),1);analyze(it.txt,it.label,{tZd:it.tZd})}return}
   const b=e.target.closest('[data-act="apply"]');if(!b)return;const it=agItems.find(x=>x.id==b.closest('[data-i]').dataset.i);const r=it.res,row=it.row;
   await writeDecs(row.m,{[row.k]:{st:r.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(r.area)?r.area:null,causa:CAUSAS.includes(r.causa)?r.causa:null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:uid,em:new Date().toISOString()}});
   toast('Classificação aplicada ao ticket #'+row.t);renderAg();refreshApply();
@@ -791,14 +807,15 @@ async function runBatch(){
   const ts=[...new Set(filtered().filter(r=>r.n1<=3&&(mode==='a'||stOf(r)==='Pendente')&&/^\d+$/.test(r.t||'')).map(r=>r.t))].filter(t=>!done.has(t));
   if(!ts.length){toast('Nenhum ticket novo para analisar neste filtro (os já analisados ficam salvos na fila).');return}
   const per=$('fPer').selectedOptions[0]?.textContent||'';
-  if(!await ask('Analisar em lote?',`${ts.length} tickets com nota 1 a 3 (${per}) serão buscados no Zendesk e analisados pela IA, 3 por vez. Cada análise consome créditos da API. Nada é aplicado sem você confirmar depois.`))return;
+  if(!await ask('Analisar em lote?',`${ts.length} tickets com nota 1 a 3 (${per}) serão buscados no Zendesk e analisados pela IA, 2 por vez. Cada análise consome créditos da API. Nada é aplicado sem você confirmar depois.`))return;
   batchStop=false;$('zdAll').disabled=true;$('zdStop').hidden=false;
   let n=0;const fila=[...ts];
   const prog=()=>{$('zdProg').textContent=`${n} de ${ts.length} analisados`};prog();
   const worker=async()=>{while(fila.length&&!batchStop){const t=fila.shift();await zdAnalyze(t);n++;prog();refreshApply()}};
-  await Promise.all([worker(),worker(),worker()]);
+  await Promise.all([worker(),worker()]);
   $('zdAll').disabled=false;$('zdStop').hidden=true;
-  $('zdProg').textContent=`${n} de ${ts.length} analisados${batchStop?' (interrompido)':''}. Confira os resultados ao lado.`;refreshApply();
+  const fal=agItems.filter(it=>it.err&&ts.some(t=>String(it.label).includes(t))).length;
+  $('zdProg').textContent=`${n} de ${ts.length} processados${batchStop?' (interrompido)':''}${fal?` · ${fal} com erro: use "Tentar de novo" no card ou rode o lote outra vez (só os que faltam serão analisados)`:''}.`;refreshApply();
 }
 async function applyBatch(){
   const l=batchApplicable();if(!l.length)return;const m=l.filter(it=>it.res.decisao==='Manter').length;
