@@ -113,6 +113,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ag{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
 .ag textarea{width:100%;min-height:140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
 .fld{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px;width:100%}
+.iad{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}.iad summary{cursor:pointer;color:var(--gold2);font-weight:600;font-size:13px}.iad[open]{padding-bottom:12px}.iad[open] summary{margin-bottom:8px}
 .res{display:flex;flex-direction:column;gap:12px}
 .vd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 8px}
 .vd .big{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600}
@@ -273,6 +274,30 @@ let BASE=[],MONTHS={},DEC={},DOCX={},ROWS=[],db=null,user=null,uid=null,canWrite
 const NAMES={};let qLim=30,bLim=100;
 
 /* ---------- armazenamento ---------- */
+let IA={};const IAX={};
+const IALS='tb-csat-ia';
+function iaLoad(){try{IA=JSON.parse(localStorage.getItem(IALS)||'{}')||{}}catch(e){IA={}}}
+function iaShard(t,m){return (m||'outros')+'_'+(parseInt(t,10)%4||0)}
+function iaCompact(r){const cut=(x,n)=>String(x??'').slice(0,n),arr=(a,n,k)=>(Array.isArray(a)?a:[]).slice(0,n);
+  return {rel:cut(r.rel,30),decisao:cut(r.decisao,10),area:cut(r.area,60),causa:cut(r.causa,60),confianca:cut(r.confianca,10),veredito:cut(r.veredito,300),justificativa:cut(r.justificativa,900),
+    evidencias:arr(r.evidencias,4).map(e=>({autor:cut(e&&e.autor,60),quando:cut(e&&e.quando,30),trecho:cut(e&&e.trecho,260)})),acertos:arr(r.acertos,3).map(x=>cut(x,200)),melhorias:arr(r.melhorias,3).map(x=>cut(x,200)),proximo_passo:cut(r.proximo_passo,300)}}
+async function saveIA(it){
+  const t=(it.row&&it.row.t)||String(it.res&&it.res.ticket||'').replace(/\D/g,'');if(!t||!it.res)return;
+  const entry={res:iaCompact(it.res),em:new Date().toISOString(),por:uid||null,m:it.row?it.row.m:null};
+  IA[t]=entry;
+  if(LS){try{localStorage.setItem(IALS,JSON.stringify(IA))}catch(e){}return}
+  const id=iaShard(t,entry.m);
+  return enqueue('analises/'+id,async()=>{const ref=db.doc('analises/'+id);
+    try{if(IAX[id])await ref.update({[t]:entry});else{const g=await ref.get();if(g.exists)await ref.update({[t]:entry});else await ref.set({[t]:entry})}IAX[id]=true}catch(e){}});
+}
+function iaBody(r){
+  const list=a=>Array.isArray(a)&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="note">—</p>';
+  return `<div class="vd"><span class="chip ${relCls(String(r.rel||''))}">${esc(r.rel||'')}</span><b>${esc(r.decisao||'')} · ${esc(r.area||'')}</b><span class="note">${esc(r.causa||'')} · confiança ${esc(r.confianca||'—')}</span></div>
+   <div style="font-weight:600">${esc(r.veredito||'')}</div><p style="margin:4px 0 6px;font-size:13.5px">${esc(r.justificativa||'')}</p>
+   ${(r.evidencias||[]).map(e=>`<div class="ev"><b>${esc(e.autor||'')}${e.quando?' · '+esc(e.quando):''}</b>${esc(e.trecho||'')}</div>`).join('')}
+   <div class="cols"><div><b style="font-size:13px">O que o atendimento fez bem</b>${list(r.acertos)}</div><div><b style="font-size:13px">O que poderia melhorar</b>${list(r.melhorias)}</div></div>
+   ${r.proximo_passo?`<p style="font-size:13.5px;margin:8px 0 0"><b>Próximo passo:</b> ${esc(r.proximo_passo)}</p>`:''}`;
+}
 function lsSave(){if(!LS)return;try{localStorage.setItem('tb-csat-v1',JSON.stringify({MONTHS,DEC}))}catch(e){}}
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem('tb-csat-v1')||'{}');MONTHS=o.MONTHS||{};DEC=o.DEC||{}}catch(e){}}
 const queues={};
@@ -404,7 +429,7 @@ function qList(rs){
 }
 const opts=(list,v)=>'<option value="">—</option>'+list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
 function card(r){
-  const d=decOf(r),s=stOf(r),ai=r.ai||{},area=(d&&d.area)||ai.area||TKAREA[r.ra]||'',causa=(d&&d.causa)||ai.causa||'';
+  const d=decOf(r),s=stOf(r),ai=r.ai||{},ia=(IA[r.t]&&IA[r.t].res)||{},area=(d&&d.area)||ia.area||ai.area||TKAREA[r.ra]||'',causa=(d&&d.causa)||ia.causa||ai.causa||'';
   const tk=/^\d+$/.test(r.t||'')?`<a href="${ZD}${r.t}" target="_blank" rel="noopener">Ticket #${esc(r.t)}</a>`:'';
   const long=(r.com||'').length>200;
   const who=d&&d.por?`<span data-uid="${esc(d.por)}">${esc(NAMES[d.por]||'')}</span>`:'';
@@ -413,6 +438,7 @@ function card(r){
     <div class="l"><div class="meta"><span class="nota">Atend. <b${lo(r.n1)}>${r.n1}</b> Solução <b${lo(r.n2)}>${r.n2??'—'}</b></span><span>${r.d.split('-').reverse().join('/')}</span><span>${esc(canalKey(r.c))}</span><span>${esc(r.a||'—')}</span>${tk}${r.fin?'':'<span>não finalizada</span>'}</div>
     <div class="who"><b>${esc(r.cli||'Cliente')}</b><span>${esc([r.mr,r.dr].filter(Boolean).join(' › ')||'motivo não informado')}${r.ra?' · '+esc(r.ra):''}</span></div>
     ${r.com?`<div class="com${long?' cut':''}">${esc(r.com)}</div>${long?'<button class="more">Ler tudo</button>':''}`:`<div class="nocom">Sem comentário — abra o ticket para decidir.${ai.area?' <span class="note">Área do ticket: '+esc(ai.area)+'</span>':''}</div>`}
+    ${IA[r.t]?`<details class="iad"><summary>Ver análise da IA · ${esc(new Date(IA[r.t].em).toLocaleDateString('pt-BR'))} · ${esc(IA[r.t].res.decisao||'')}</summary>${iaBody(IA[r.t].res)}</details>`:''}
     ${ai.rel&&ai.rel!=='Sem comentário'?`<div class="sug"><span class="chip ${relCls(ai.rel)}">${esc(ai.rel)}</span><span>${esc(ai.res||'')}</span>${ai.src==='Claude'?'':`<span class="note">(${ai.src==='ticket'?'área do ticket':'palavras-chave'})</span>`}</div>`:''}</div>
     <div class="dec">
       <div class="cap">Decisão da análise</div>
@@ -654,7 +680,7 @@ async function analyze(txt,label,pre){
   if(!sample){it.busy=false;it.err='Para usar o agente fora do Claude, salve a chave da API da Anthropic no quadro ao lado.';renderAg();return}
   try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'default'});it.tAi=Math.round((Date.now()-it.t0)/1000);it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
   catch(e){it.err=e&&e.code==='bad_key'?'A chave da API foi recusada. Confira se está correta e ativa.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta página.':e&&e.code==='rate_limited'?'Muitas análises seguidas. Aguarde alguns segundos e tente de novo.':'Não foi possível analisar agora. Tente de novo.'}
-  it.busy=false;renderAg();
+  it.busy=false;if(it.res)saveIA(it);renderAg();
 }
 function renderAg(){
   const el=$('agRes');if(!agItems.length){el.innerHTML='<div class="empty card">Nenhum atendimento analisado ainda.</div>';return}
@@ -760,10 +786,10 @@ function batchApplicable(){return agItems.filter(it=>it.res&&it.row&&it.row.n1<=
 function refreshApply(){const b=$('zdApply');if(!b)return;const l=batchApplicable();b.hidden=!l.length||!canWrite;b.textContent=`Aplicar conclusões na fila (${l.length})`}
 async function runBatch(){
   if(!apiKey()){toast('Salve a chave da API da Anthropic primeiro.');return}
-  const done=new Set(agItems.filter(it=>it.res&&it.row).map(it=>it.row.t));
+  const done=new Set([...agItems.filter(it=>it.res&&it.row).map(it=>it.row.t),...Object.keys(IA)]);
   const mode=$('zdSel').value;
   const ts=[...new Set(filtered().filter(r=>r.n1<=3&&(mode==='a'||stOf(r)==='Pendente')&&/^\d+$/.test(r.t||'')).map(r=>r.t))].filter(t=>!done.has(t));
-  if(!ts.length){toast('Nenhum ticket para analisar neste filtro.');return}
+  if(!ts.length){toast('Nenhum ticket novo para analisar neste filtro (os já analisados ficam salvos na fila).');return}
   const per=$('fPer').selectedOptions[0]?.textContent||'';
   if(!await ask('Analisar em lote?',`${ts.length} tickets com nota 1 a 3 (${per}) serão buscados no Zendesk e analisados pela IA, 3 por vez. Cada análise consome créditos da API. Nada é aplicado sem você confirmar depois.`))return;
   batchStop=false;$('zdAll').disabled=true;$('zdStop').hidden=false;
@@ -796,12 +822,13 @@ addEventListener('hashchange',route);
 async function initStore(){
   db=await claude.use('db').catch(()=>null);user=await claude.use('user').catch(()=>null);
   if(user){try{uid=await user.id()}catch(e){}try{const w=await user.can('data.write');if(w===false)canWrite=false}catch(e){}}
-  if(!db){LS=true;lsLoad();merge();fillFilters();render();
+  if(!db){LS=true;lsLoad();iaLoad();merge();fillFilters();render();
     $('stoNote').textContent='Classificações e importações ficam salvas neste navegador. Use sempre o mesmo navegador e não limpe os dados do site.';return}
   $('stoNote').textContent='';
   let first={d:false,m:false};const t=setTimeout(()=>{$('stoNote').textContent='Não consegui confirmar os dados salvos ainda; o que aparece pode estar desatualizado.'},10000);
   db.collection('decisoes').onSnapshot(s=>{DEC={};s.docs.forEach(d=>{DEC[d.id]={...d.data()};DOCX[d.id]=true});if(!s.metadata.fromCache){first.d=true;if(first.m)clearTimeout(t)}render()},
     e=>{clearTimeout(t);$('stoNote').textContent='As classificações salvas não puderam ser carregadas.'});
+  db.collection('analises').onSnapshot(s=>{const o={};s.docs.forEach(d=>{IAX[d.id]=true;Object.assign(o,d.data())});IA=o;render()},e=>{});
   db.collection('meses').onSnapshot(s=>{MONTHS={};s.docs.forEach(d=>MONTHS[d.id]=d.data());if(!s.metadata.fromCache){first.m=true;if(first.d)clearTimeout(t)}merge();fillFilters();render()},
     e=>{clearTimeout(t)});
 }
@@ -809,7 +836,7 @@ async function initStore(){
   route();
   try{const emb=document.getElementById('baseData');const j=emb?JSON.parse(emb.textContent):await (await fetch('base.json')).json();BASE=j.rows}catch(e){$('title').textContent='Não foi possível carregar a base.';return}
   merge();fillFilters();render();route();
-  if(typeof claude!=='undefined'&&claude.use)initStore();else{LS=true;lsLoad();merge();fillFilters();render();$('stoNote').textContent='Classificações e importações ficam salvas neste navegador. Use sempre o mesmo navegador e não limpe os dados do site.'}
+  if(typeof claude!=='undefined'&&claude.use)initStore();else{LS=true;lsLoad();iaLoad();merge();fillFilters();render();$('stoNote').textContent='Classificações e importações ficam salvas neste navegador. Use sempre o mesmo navegador e não limpe os dados do site.'}
 })();
 }
 </script>
