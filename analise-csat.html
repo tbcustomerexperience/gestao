@@ -113,6 +113,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .toast.on{opacity:1}
 .ag{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
 .ag textarea{width:100%;min-height:140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
+.fld{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px;width:100%}
 .res{display:flex;flex-direction:column;gap:12px}
 .vd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 8px}
 .vd .big{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600}
@@ -148,8 +149,8 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <nav class="tabs"><div class="wrap">
   <a href="#indicadores" data-v="indicadores">Indicadores</a>
   <a href="#classificacao" data-v="classificacao">Classificação<span class="badge" id="bPend">0</span></a>
-  <a href="#base" data-v="base">Base de dados</a>
   <a href="#agente" data-v="agente">Agente IA</a>
+  <a href="#base" data-v="base">Base de dados</a>
   <a href="#atualizar" data-v="atualizar">Atualizar mês</a>
 </div></nav>
 
@@ -203,6 +204,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <section class="view band" id="v-agente"><div class="wrap ag">
   <div>
+    <div class="card" id="agZd" style="margin-bottom:12px;padding:14px 16px"></div>
     <div class="drop" id="agDrop" style="padding:22px 16px">
       <h3>Analisar um atendimento</h3>
       <p class="note">Solte o PDF do ticket do Zendesk (Imprimir ticket → Salvar como PDF). Pode ser mais de um.</p>
@@ -640,12 +642,12 @@ ${row?`Dados da pesquisa no painel: nota atendimento ${row.n1}, nota solução $
 ${txt.slice(0,45000)}
 """`;
 }
-const agItems=[];
+const agItems=[];let agSeq=0;
 function findRow(txt,name){const m=(name||'').match(/\d{5,7}/)||txt.match(/#(\d{5,7})/);if(!m)return null;const t=m[1]||m[0];
   return ROWS.filter(r=>r.t===t).sort((a,b)=>a.n1-b.n1)[0]||null}
 async function analyze(txt,label){
   if(!txt||txt.length<40){toast('Texto muito curto para analisar.');return}
-  const it={id:agItems.length,label,txt,row:findRow(txt,label),res:null,err:null,msgs:[],busy:true};agItems.unshift(it);renderAg();
+  const it={id:agSeq++,label,txt,row:findRow(txt,label),res:null,err:null,msgs:[],busy:true};agItems.unshift(it);renderAg();
   const sample=await getSample();
   if(!sample){it.busy=false;it.err='Para usar o agente fora do Claude, salve a chave da API da Anthropic no quadro ao lado.';renderAg();return}
   try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'complex'});it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
@@ -691,7 +693,7 @@ $('agRes').addEventListener('submit',async e=>{
 });
 async function agFiles(files){for(const f of files){
   try{const t=/\.pdf$/i.test(f.name)?await pdfText(f):await f.text();await analyze(t,f.name.replace(/\.(pdf|txt)$/i,''))}
-  catch(e){agItems.unshift({id:agItems.length,label:f.name,err:'Não consegui ler este arquivo.'});renderAg()}}}
+  catch(e){agItems.unshift({id:agSeq++,label:f.name,err:'Não consegui ler este arquivo.'});renderAg()}}}
 $('agFile').onchange=e=>{agFiles([...e.target.files]);e.target.value=''};
 const agDrop=$('agDrop');
 ['dragover','dragenter'].forEach(ev=>agDrop.addEventListener(ev,e=>{e.preventDefault();agDrop.classList.add('hot')}));
@@ -700,6 +702,49 @@ agDrop.addEventListener('drop',e=>agFiles([...e.dataTransfer.files]));
 $('agGo').onclick=()=>{const t=$('agTxt').value.trim();analyze(t,'Texto colado').then(()=>{})};
 $('agClr').onclick=()=>{agItems.length=0;renderAg()};
 renderKey();
+
+/* ---------- Zendesk via Apps Script (versão GitHub) ---------- */
+const ZDLS='tb-csat-zdcfg';
+function zdCfg(){try{return JSON.parse(localStorage.getItem(ZDLS)||'null')}catch(e){return null}}
+async function zdFetch(params){const c=zdCfg();const u=c.url+(c.url.includes('?')?'&':'?')+new URLSearchParams({...params,chave:c.key});const r=await fetch(u);return r.json()}
+const ZDERR={chave_invalida:'A chave do painel não confere com a PAINEL_CHAVE do script.',nao_encontrado:'Ticket não encontrado no Zendesk.',ticket_invalido:'Número de ticket inválido.'};
+function zdText(j){
+  const L=[`Ticket #${j.ticket} — ${j.assunto}`,`Status: ${j.status||''} · Canal: ${j.canal||''} · Criado em ${j.criado} · Atualizado em ${j.atualizado}`,
+    `Solicitante: ${j.solicitante||''} · Atribuído: ${j.atribuido||''}`];
+  const cf=Object.entries(j.campos||{});if(cf.length)L.push('Campos: '+cf.map(([k,v])=>k+': '+v).join(' | '));
+  if((j.tags||[]).length)L.push('Tags: '+j.tags.join(', '));
+  L.push('','Mensagens (ordem cronológica):');
+  (j.mensagens||[]).forEach(m=>L.push('',`[${m.quando}] ${m.autor} (${m.papel})${m.interna?' [Observação interna — não visível ao cliente]':''}:`,m.texto));
+  return L.join('\n');
+}
+async function zdAnalyze(n){
+  const tmp={id:agSeq++,label:'#'+n,busy:true};agItems.unshift(tmp);renderAg();
+  let j=null,err=null;
+  try{j=await zdFetch({ticket:n})}catch(e){err='Não consegui falar com o Apps Script. Confira o link da implantação.'}
+  agItems.splice(agItems.indexOf(tmp),1);
+  if(!err&&j&&j.erro)err=ZDERR[j.erro]||('Erro no script: '+(j.detalhe||j.erro));
+  if(err){agItems.unshift({id:agSeq++,label:'#'+n,err});renderAg();return}
+  await analyze(zdText(j),`#${j.ticket} - ${j.assunto||''}`);
+}
+function renderZd(){
+  const el=$('agZd');if(IN_CLAUDE){el.hidden=true;return}
+  const c=zdCfg();
+  if(!c){el.innerHTML=`<h3>Buscar no Zendesk</h3><p class="note" style="margin:4px 0 8px">Cole o link do Apps Script (aplicativo da Web) e a chave do painel definida no script.</p>
+    <div style="display:grid;gap:6px"><input class="fld" id="zdUrl" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Link do Apps Script"><input class="fld" id="zdKey" type="password" placeholder="Chave do painel" aria-label="Chave do painel"><button class="btn pri" id="zdSave">Conectar</button></div>`;
+    $('zdSave').onclick=async()=>{const url=$('zdUrl').value.trim(),key=$('zdKey').value.trim();
+      if(!/^https:\/\/script\.google\.com\//.test(url)||!key){toast('Preencha o link do script e a chave.');return}
+      try{localStorage.setItem(ZDLS,JSON.stringify({url,key}))}catch(e){}
+      let j=null;try{j=await zdFetch({teste:1})}catch(e){}
+      if(!j||!j.ok){try{localStorage.removeItem(ZDLS)}catch(e){}toast(j&&j.erro==='chave_invalida'?ZDERR.chave_invalida:'Não consegui conectar ao script.');return}
+      toast('Zendesk conectado');renderZd()};
+    return}
+  el.innerHTML=`<h3>Buscar no Zendesk</h3><form class="ask" id="zdForm" style="margin-top:8px"><input id="zdNum" inputmode="numeric" placeholder="Nº do ticket (ex.: 153093)" aria-label="Número do ticket"><button class="btn pri">Analisar</button></form>
+    <p class="note" style="margin-top:6px">Vários tickets: separe por vírgula. <button class="more" id="zdOff">desconectar</button></p>`;
+  $('zdForm').onsubmit=async e=>{e.preventDefault();const ns=($('zdNum').value.match(/\d{4,8}/g)||[]);if(!ns.length){toast('Digite o número do ticket.');return}
+    $('zdNum').value='';for(const n of [...new Set(ns)])await zdAnalyze(n)};
+  $('zdOff').onclick=()=>{try{localStorage.removeItem(ZDLS)}catch(e){}renderZd()};
+}
+renderZd();
 
 /* ---------- navegação ---------- */
 function route(){const v=(location.hash||'#indicadores').slice(1);const ok=['indicadores','classificacao','base','agente','atualizar'].includes(v)?v:'indicadores';
