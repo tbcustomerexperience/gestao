@@ -240,6 +240,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
       <li>Vá em <b>Classificação</b>, valide as sugestões e trate as negativas sem comentário abrindo o ticket.</li>
     </ol>
     <p class="note" id="stoNote"></p>
+    <div id="syncBox" style="margin-top:10px"></div>
   </div>
 </div></section>
 </main>
@@ -270,7 +271,7 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTi
 const ask=(tit,txt)=>new Promise(res=>{$('mTit').textContent=tit;$('mTxt').textContent=txt;$('modal').classList.add('on');
   const done=v=>{$('modal').classList.remove('on');$('mYes').onclick=$('mNo').onclick=null;res(v)};$('mYes').onclick=()=>done(true);$('mNo').onclick=()=>done(false)});
 
-let BASE=[],MONTHS={},DEC={},DOCX={},ROWS=[],db=null,user=null,uid=null,canWrite=true,LS=false;
+let BASE=[],MONTHS={},DEC={},DOCX={},ROWS=[],db=null,user=null,uid=null,canWrite=true,LS=false,SH=false;
 const NAMES={};let qLim=30,bLim=100;
 
 /* ---------- armazenamento ---------- */
@@ -283,8 +284,9 @@ function iaCompact(r){const cut=(x,n)=>String(x??'').slice(0,n),arr=(a,n,k)=>(Ar
     evidencias:arr(r.evidencias,4).map(e=>({autor:cut(e&&e.autor,60),quando:cut(e&&e.quando,30),trecho:cut(e&&e.trecho,260)})),acertos:arr(r.acertos,3).map(x=>cut(x,200)),melhorias:arr(r.melhorias,3).map(x=>cut(x,200)),proximo_passo:cut(r.proximo_passo,300)}}
 async function saveIA(it){
   const t=(it.row&&it.row.t)||String(it.res&&it.res.ticket||'').replace(/\D/g,'');if(!t||!it.res)return;
-  const entry={res:iaCompact(it.res),em:new Date().toISOString(),por:uid||null,m:it.row?it.row.m:null};
+  const entry={res:iaCompact(it.res),em:new Date().toISOString(),por:meuId()||null,m:it.row?it.row.m:null};
   IA[t]=entry;
+  if(SH)return shPost({acao:'salvarIA',itens:{[t]:entry}}).catch(()=>{});
   if(LS){try{localStorage.setItem(IALS,JSON.stringify(IA))}catch(e){}return}
   const id=iaShard(t,entry.m);
   return enqueue('analises/'+id,async()=>{const ref=db.doc('analises/'+id);
@@ -302,8 +304,61 @@ function lsSave(){if(!LS)return;try{localStorage.setItem('tb-csat-v1',JSON.strin
 function lsLoad(){try{const o=JSON.parse(localStorage.getItem('tb-csat-v1')||'{}');MONTHS=o.MONTHS||{};DEC=o.DEC||{}}catch(e){}}
 const queues={};
 function enqueue(path,fn){const p=(queues[path]||Promise.resolve()).then(fn,fn);queues[path]=p.catch(()=>{});return p}
+/* ---------- planilha do Google (versão GitHub) ---------- */
+const NOMELS='tb-csat-nome';
+function myName(){try{return localStorage.getItem(NOMELS)||''}catch(e){return ''}}
+function meuId(){return uid||myName()||null}
+let syncSt='',syncAt=null;
+function setSync(st){syncSt=st;if(st==='ok')syncAt=new Date();renderSync()}
+function shPost(obj){
+  setSync('salvando');
+  return enqueue('sh',async()=>{
+    const c=zdCfg();
+    try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({...obj,chave:c.key})});const j=await r.json();
+      if(j.erro)throw j;setSync('ok');return j}
+    catch(e){setSync('erro');toast(e&&e.erro==='sem_planilha'?'O script ainda não tem a PLANILHA_ID configurada.':'Não consegui salvar na planilha. Confira a conexão e tente de novo.');throw e}
+  });
+}
+async function shLoad(){
+  const c=zdCfg();if(!c)return false;setSync('carregando');
+  try{const u=c.url+(c.url.includes('?')?'&':'?')+new URLSearchParams({acao:'carregar',chave:c.key});const j=await (await fetch(u)).json();
+    if(j.erro){setSync(j.erro==='sem_planilha'?'semplan':'erro');return false}
+    DEC=j.dec||{};MONTHS=j.meses||{};IA=j.ia||{};merge();fillFilters();render();setSync('ok');return true}
+  catch(e){setSync('erro');return false}
+}
+async function startSheet(){
+  SH=true;LS=false;
+  const ok=await shLoad();
+  if(!ok){SH=false;LS=true;lsLoad();iaLoad();merge();fillFilters();render()}
+}
+function localData(){
+  let o={},ia={};try{o=JSON.parse(localStorage.getItem('tb-csat-v1')||'{}')||{};ia=JSON.parse(localStorage.getItem(IALS)||'{}')||{}}catch(e){}
+  const nd=Object.values(o.DEC||{}).reduce((a,m)=>a+Object.keys(m||{}).length,0),nm=Object.keys(o.MONTHS||{}).length,ni=Object.keys(ia).length;
+  let mig=false;try{mig=localStorage.getItem('tb-csat-migrado')==='1'}catch(e){}
+  return {dec:o.DEC||{},meses:o.MONTHS||{},ia,nd,nm,ni,mig};
+}
+function renderSync(){
+  const boxes=['syncBox','syncBox2'].map(i=>$(i)).filter(Boolean);if(!boxes.length)return;
+  if(IN_CLAUDE){boxes.forEach(b=>b.innerHTML='');return}
+  const el={set innerHTML(h){boxes.forEach(b=>b.innerHTML=h)}};
+  const hora=syncAt?syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  const msg=!SH?'Dados salvos só neste navegador. Conecte o Apps Script na aba Agente IA para salvar na planilha do Google.'
+    :syncSt==='carregando'?'Carregando dados da planilha…':syncSt==='salvando'?'Salvando na planilha…':syncSt==='erro'?'Falha ao falar com a planilha. As últimas alterações podem não ter sido salvas.'
+    :syncSt==='semplan'?'O script não tem a PLANILHA_ID configurada.':`Dados salvos na planilha do Google${hora?' · sincronizado às '+hora:''}. Valem para qualquer navegador.`;
+  const L=localData();
+  el.innerHTML=`<p class="note" style="margin:0 0 8px">${esc(msg)}</p>
+    ${SH?`<label class="note" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">Seu nome (registra quem classificou)<input class="fld syName" value="${esc(myName())}" placeholder="Ex.: Simone"></label>`:''}
+    ${SH&&!L.mig&&(L.nd||L.nm||L.ni)?`<button class="btn gold syMig">Enviar dados deste navegador para a planilha (${L.nd} classificações, ${L.ni} análises, ${L.nm} meses)</button>`:''}`;
+  document.querySelectorAll('.syName').forEach(nm=>nm.onchange=()=>{try{localStorage.setItem(NOMELS,nm.value.trim())}catch(e){}toast('Nome salvo');renderSync()});
+  document.querySelectorAll('.syMig').forEach(mg=>mg.onclick=async()=>{
+    const D=localData();
+    if(!await ask('Enviar dados para a planilha?',`${D.nd} classificações, ${D.ni} análises da IA e ${D.nm} meses importados deste navegador serão enviados. Se a mesma avaliação já estiver na planilha, fica a alteração mais recente.`))return;
+    try{await shPost({acao:'migrar',dec:D.dec,meses:D.meses,ia:D.ia});try{localStorage.setItem('tb-csat-migrado','1')}catch(e){}toast('Dados enviados para a planilha');await shLoad()}catch(e){}
+  });
+}
 async function writeDecs(m,obj){ // obj: {key:dec}
   DEC[m]={...(DEC[m]||{}),...obj};render();
+  if(SH)return shPost({acao:'salvarDec',m,itens:obj});
   if(LS){lsSave();return}
   return enqueue('decisoes/'+m,async()=>{
     const ref=db.doc('decisoes/'+m);
@@ -317,6 +372,7 @@ async function saveDecs(list){ // list of [row, dec]
 }
 async function writeMonth(id,data){
   MONTHS[id]=data;merge();render();
+  if(SH)return shPost({acao:'salvarMes',id,data});
   if(LS){lsSave();return}
   return enqueue('meses/'+id,()=>db.doc('meses/'+id).set(data));
 }
@@ -432,7 +488,7 @@ function card(r){
   const d=decOf(r),s=stOf(r),ai=r.ai||{},ia=(IA[r.t]&&IA[r.t].res)||{},area=(d&&d.area)||ia.area||ai.area||TKAREA[r.ra]||'',causa=(d&&d.causa)||ia.causa||ai.causa||'';
   const tk=/^\d+$/.test(r.t||'')?`<a href="${ZD}${r.t}" target="_blank" rel="noopener">Ticket #${esc(r.t)}</a>`:'';
   const long=(r.com||'').length>200;
-  const who=d&&d.por?`<span data-uid="${esc(d.por)}">${esc(NAMES[d.por]||'')}</span>`:'';
+  const who=d&&d.por?(IN_CLAUDE?`<span data-uid="${esc(d.por)}">${esc(NAMES[d.por]||'')}</span>`:`<span>por ${esc(d.por)}</span>`):'';
   const lo=n=>n!=null&&n<=3?' class="low"':'';
   return `<article class="it ${s}" data-k="${esc(r.k)}">
     <div class="l"><div class="meta"><span class="nota">Atend. <b${lo(r.n1)}>${r.n1}</b> Solução <b${lo(r.n2)}>${r.n2??'—'}</b></span><span>${r.d.split('-').reverse().join('/')}</span><span>${esc(canalKey(r.c))}</span><span>${esc(r.a||'—')}</span>${tk}${r.fin?'':'<span>não finalizada</span>'}</div>
@@ -471,21 +527,21 @@ $('queue').addEventListener('click',async e=>{
   if(b.classList.contains('more')&&!b.dataset.a){it.querySelector('.com').classList.remove('cut');b.remove();return}
   if(!canWrite){toast('Sem permissão para salvar.');return}
   const a=b.dataset.a;
-  if(a==='undo'){await writeDecs(r.m,{[r.k]:{st:null,por:uid,em:new Date().toISOString()}});return}
+  if(a==='undo'){await writeDecs(r.m,{[r.k]:{st:null,por:meuId(),em:new Date().toISOString()}});return}
   const g=f=>it.querySelector(`[data-f="${f}"]`).value||null;
-  await writeDecs(r.m,{[r.k]:{st:a,area:g('area'),causa:g('causa'),obs:g('obs'),por:uid,em:new Date().toISOString()}});
+  await writeDecs(r.m,{[r.k]:{st:a,area:g('area'),causa:g('causa'),obs:g('obs'),por:meuId(),em:new Date().toISOString()}});
   toast(a==='Mantida'?'Mantida no CSAT':'Expurgada do CSAT');
 });
 $('queue').addEventListener('change',async e=>{ // ajustar área/causa de algo já decidido
   const f=e.target.dataset.f;if(!f)return;const it=e.target.closest('.it');const r=ROWS.find(x=>x.k===it.dataset.k);const d=decOf(r);
-  if(!d||!canWrite)return;await writeDecs(r.m,{[r.k]:{...d,[f]:e.target.value||null,por:uid,em:new Date().toISOString()}});
+  if(!d||!canWrite)return;await writeDecs(r.m,{[r.k]:{...d,[f]:e.target.value||null,por:meuId(),em:new Date().toISOString()}});
 });
 $('bulk').onclick=async()=>{
   const l=qList(filtered()).filter(r=>stOf(r)==='Pendente'&&r.com&&r.ai&&sugSt(r.ai.rel));
   const m=l.filter(r=>sugSt(r.ai.rel)==='Mantida').length;
   if(!await ask('Aplicar sugestões?',`${l.length} avaliações com comentário serão classificadas: ${m} mantidas e ${l.length-m} expurgadas. As marcadas como "Revisar" e as sem comentário ficam para você. Dá para desfazer uma a uma.`))return;
   const em=new Date().toISOString();
-  await saveDecs(l.map(r=>[r,{st:sugSt(r.ai.rel),area:r.ai.area||null,causa:r.ai.causa||null,obs:null,por:uid,em}]));
+  await saveDecs(l.map(r=>[r,{st:sugSt(r.ai.rel),area:r.ai.area||null,causa:r.ai.causa||null,obs:null,por:meuId(),em}]));
   toast(l.length+' avaliações classificadas');
 };
 ['qSt','qCom','qRel'].forEach(i=>$(i).onchange=()=>{qLim=30;renderQueue(filtered())});
@@ -572,7 +628,7 @@ async function doImport(){
   }
   bar.style.width='100%';$('upStatus').textContent='Gravando…';
   const em=new Date().toISOString();
-  try{for(const id of ids)await writeMonth(id,{rows:pending[id],em,por:uid})}catch(e){$('upStatus').textContent='Não foi possível gravar: '+(e&&e.message||'erro');return}
+  try{for(const id of ids)await writeMonth(id,{rows:pending[id],em,por:meuId()})}catch(e){$('upStatus').textContent='Não foi possível gravar: '+(e&&e.message||'erro');return}
   const ms=[...new Set(ids.map(i=>i.split('_')[0]))].sort();
   pending=null;$('prev').innerHTML='';$('prog').hidden=true;
   fillFilters();$('fPer').value=ms[ms.length-1];render();
@@ -724,7 +780,7 @@ $('agRes').addEventListener('click',async e=>{
   const rt=e.target.closest('[data-act="retry"]');
   if(rt){const it=agItems.find(x=>x.id==rt.closest('[data-i]').dataset.i);if(it){agItems.splice(agItems.indexOf(it),1);analyze(it.txt,it.label,{tZd:it.tZd})}return}
   const b=e.target.closest('[data-act="apply"]');if(!b)return;const it=agItems.find(x=>x.id==b.closest('[data-i]').dataset.i);const r=it.res,row=it.row;
-  await writeDecs(row.m,{[row.k]:{st:r.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(r.area)?r.area:null,causa:CAUSAS.includes(r.causa)?r.causa:null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:uid,em:new Date().toISOString()}});
+  await writeDecs(row.m,{[row.k]:{st:r.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(r.area)?r.area:null,causa:CAUSAS.includes(r.causa)?r.causa:null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:meuId(),em:new Date().toISOString()}});
   toast('Classificação aplicada ao ticket #'+row.t);renderAg();refreshApply();
 });
 $('agRes').addEventListener('submit',async e=>{
@@ -782,7 +838,7 @@ function renderZd(){
       try{localStorage.setItem(ZDLS,JSON.stringify({url,key}))}catch(e){}
       let j=null;try{j=await zdFetch({teste:1})}catch(e){}
       if(!j||!j.ok){try{localStorage.removeItem(ZDLS)}catch(e){}toast(j&&j.erro==='chave_invalida'?ZDERR.chave_invalida:'Não consegui conectar ao script.');return}
-      toast('Zendesk conectado');renderZd()};
+      toast('Zendesk conectado');renderZd();startSheet()};
     return}
   el.innerHTML=`<h3>Buscar no Zendesk</h3><form class="ask" id="zdForm" style="margin-top:8px"><input id="zdNum" inputmode="numeric" placeholder="Nº do ticket (ex.: 153093)" aria-label="Número do ticket"><button class="btn pri">Analisar</button></form>
     <p class="note" style="margin-top:6px">Vários tickets: separe por vírgula. <button class="more" id="zdOff">desconectar</button></p>
@@ -792,10 +848,12 @@ function renderZd(){
       <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="fld" id="zdSel" style="width:auto"><option value="p">Só pendentes</option><option value="a">Todas as negativas</option></select><button class="btn pri" id="zdAll">Analisar todas</button><button class="btn" id="zdStop" hidden>Parar</button></div>
       <div class="status" id="zdProg"></div>
       <button class="btn gold" id="zdApply" hidden style="margin-top:8px"></button>
-    </div>`;
+    </div>
+    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><h3>Planilha</h3><div id="syncBox2" style="margin-top:6px"></div></div>`;
+  renderSync();
   $('zdForm').onsubmit=async e=>{e.preventDefault();const ns=($('zdNum').value.match(/\d{4,8}/g)||[]);if(!ns.length){toast('Digite o número do ticket.');return}
     $('zdNum').value='';await Promise.all([...new Set(ns)].map(zdAnalyze))};
-  $('zdOff').onclick=()=>{try{localStorage.removeItem(ZDLS)}catch(e){}renderZd()};
+  $('zdOff').onclick=()=>{try{localStorage.removeItem(ZDLS)}catch(e){}SH=false;LS=true;lsLoad();iaLoad();merge();fillFilters();render();renderSync();renderZd()};
   $('zdAll').onclick=runBatch;$('zdStop').onclick=()=>{batchStop=true;$('zdProg').textContent='Parando depois dos tickets em andamento…'};
   $('zdApply').onclick=applyBatch;
 }
@@ -823,7 +881,7 @@ async function applyBatch(){
   const l=batchApplicable();if(!l.length)return;const m=l.filter(it=>it.res.decisao==='Manter').length;
   if(!await ask('Aplicar conclusões?',`${l.length} avaliações pendentes serão classificadas conforme a análise da IA: ${m} mantidas e ${l.length-m} expurgadas. O veredito vai para a observação, e dá para desfazer uma a uma na Classificação.`))return;
   const em=new Date().toISOString();
-  await saveDecs(l.map(it=>[it.row,{st:it.res.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(it.res.area)?it.res.area:null,causa:CAUSAS.includes(it.res.causa)?it.res.causa:null,obs:('Agente IA: '+(it.res.veredito||'')).slice(0,300),por:uid,em}]));
+  await saveDecs(l.map(it=>[it.row,{st:it.res.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(it.res.area)?it.res.area:null,causa:CAUSAS.includes(it.res.causa)?it.res.causa:null,obs:('Agente IA: '+(it.res.veredito||'')).slice(0,300),por:meuId(),em}]));
   toast(l.length+' avaliações classificadas');renderAg();refreshApply();
 }
 renderZd();
@@ -855,7 +913,7 @@ async function initStore(){
   route();
   try{const emb=document.getElementById('baseData');const j=emb?JSON.parse(emb.textContent):await (await fetch('base.json')).json();BASE=j.rows}catch(e){$('title').textContent='Não foi possível carregar a base.';return}
   merge();fillFilters();render();route();
-  if(typeof claude!=='undefined'&&claude.use)initStore();else{LS=true;lsLoad();iaLoad();merge();fillFilters();render();$('stoNote').textContent='Classificações e importações ficam salvas neste navegador. Use sempre o mesmo navegador e não limpe os dados do site.'}
+  if(typeof claude!=='undefined'&&claude.use)initStore();else{LS=true;lsLoad();iaLoad();merge();fillFilters();render();renderSync();if(zdCfg())startSheet();$('stoNote').textContent=''}
 })();
 }
 </script>
