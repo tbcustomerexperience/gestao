@@ -673,11 +673,13 @@ Regras:
 - Compare o comentário do CSAT com os fatos da conversa (ex.: cliente diz "não recebi resposta", mas há resposta enviada antes da pesquisa). Aponte quando o comentário não bate com o histórico.
 - Mensagens de "Observação interna" não são vistas pelo cliente.
 - "Atendimento": a falha principal é da interação. "Ambos": há falha do atendimento e de outra área. "Outra área": o atendimento foi adequado e a causa é da jornada. "Avaliação incorreta": a nota não condiz com o atendimento recebido e não há causa real a atribuir.
-- decisao: "Manter" se rel for Atendimento ou Ambos; "Expurgar" se Outra área ou Avaliação incorreta.
+- "Revisar": o histórico não traz as mensagens trocadas entre cliente e analista (ex.: só observações internas, "Conversation with…" ou registro da pesquisa), ou não há evidência suficiente para decidir. Nesse caso não invente veredito: diga o que falta.
+- decisao: "Manter" se rel for Atendimento ou Ambos; "Expurgar" se Outra área ou Avaliação incorreta; "Revisar" se rel for Revisar.
+- acertos e melhorias: sempre que houver conversa, liste pelo menos 1 item em cada.
 - area (1 de): ${AREAS.join(' | ')}
 - causa (1 de): ${CAUSAS.join(' | ')}
 Responda SOMENTE um objeto JSON:
-{"ticket":"número","cliente":"nome","nota":número ou null,"rel":"Atendimento|Ambos|Outra área|Avaliação incorreta","decisao":"Manter|Expurgar","area":"...","causa":"...","confianca":"alta|média|baixa","veredito":"uma frase","justificativa":"2 a 4 frases","evidencias":[{"autor":"quem","quando":"data/hora","trecho":"citação curta da conversa"}],"acertos":["o que o atendimento fez bem"],"melhorias":["o que o atendimento poderia ter feito melhor"],"proximo_passo":"ação recomendada para o caso"}
+{"ticket":"número","cliente":"nome","nota":número ou null,"rel":"Atendimento|Ambos|Outra área|Avaliação incorreta|Revisar","decisao":"Manter|Expurgar|Revisar","area":"...","causa":"...","confianca":"alta|média|baixa","veredito":"uma frase","justificativa":"2 a 4 frases","evidencias":[{"autor":"quem","quando":"data/hora","trecho":"citação curta da conversa"}],"acertos":["o que o atendimento fez bem"],"melhorias":["o que o atendimento poderia ter feito melhor"],"proximo_passo":"ação recomendada para o caso"}
 No máximo 4 evidências, 3 acertos e 3 melhorias (listas podem ser vazias). Português do Brasil.
 ${row?`Dados da pesquisa no painel: nota atendimento ${row.n1}, nota solução ${row.n2??'—'}, comentário: ${JSON.stringify(row.com||'')}\n`:''}Histórico do ticket:
 """
@@ -694,7 +696,7 @@ async function analyze(txt,label,pre){
   if(!sample){it.busy=false;it.err='Para usar o agente fora do Claude, salve a chave da API da Anthropic no quadro ao lado.';renderAg();return}
   try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'default'});it.tAi=Math.round((Date.now()-it.t0)/1000);it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
   catch(e){it.err=e&&e.code==='no_credit'?'Sem saldo na API da Anthropic. Adicione créditos no Console.':e&&e.code==='overloaded'?'A API da Anthropic está sobrecarregada agora (tentei 4 vezes).':e&&e.code==='model'?'O modelo escolhido não está disponível para esta chave. Troque o modo de análise.':e&&e.code==='parse'?'A resposta da IA veio incompleta.':e&&e.code==='network'?'Sem conexão com a API da Anthropic.':e&&e.code==='bad_key'?'A chave da API foi recusada. Confira se está correta e ativa.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta página.':e&&e.code==='rate_limited'?'Muitas análises seguidas. Aguarde alguns segundos e tente de novo.':'Não foi possível analisar agora.';it.det=e&&e.message&&!['bad_key','no_credit','parse','network'].includes(e.code)?String(e.message).slice(0,240):''}
-  it.busy=false;if(it.res)saveIA(it);renderAg();
+  it.busy=false;if(it.res&&it.res.decisao!=='Revisar')saveIA(it);renderAg();
 }
 function renderAg(){
   const el=$('agRes');if(!agItems.length){el.innerHTML='<div class="empty card">Nenhum atendimento analisado ainda.</div>';return}
@@ -705,7 +707,7 @@ function renderAg(){
     const canApply=row&&row.n1<=3&&canWrite&&(r.decisao==='Manter'||r.decisao==='Expurgar');
     return `<article class="card" data-i="${it.id}">
       <div class="meta"><span>${esc(it.label)}</span>${r.ticket?`<span>Ticket #${esc(r.ticket)}</span>`:''}${r.cliente?`<span>${esc(r.cliente)}</span>`:''}${r.nota!=null?`<span class="nota">CSAT <b>${esc(r.nota)}</b></span>`:''}<span>confiança ${esc(r.confianca||'—')}</span>${it.tZd!=null||it.tAi!=null?`<span>${it.tZd!=null?'Zendesk '+it.tZd+'s · ':''}IA ${it.tAi??'—'}s</span>`:''}</div>
-      <div class="vd"><span class="chip ${relCls(rel)}">${esc(rel)}</span><span class="big">${esc(r.decisao==='Expurgar'?'Expurgar':'Manter')} · ${esc(r.area||'')}</span><span class="note">${esc(r.causa||'')}</span></div>
+      <div class="vd"><span class="chip ${relCls(rel)}">${esc(rel)}</span><span class="big">${esc(r.decisao==='Expurgar'?'Expurgar':r.decisao==='Revisar'?'Revisar manualmente':'Manter')}${r.area?' · '+esc(r.area):''}</span><span class="note">${esc(r.causa||'')}</span></div>
       <div style="font-weight:600">${esc(r.veredito||'')}</div>
       <p style="margin:4px 0 6px;font-size:13.5px">${esc(r.justificativa||'')}</p>
       ${(Array.isArray(r.evidencias)?r.evidencias:[]).map(e=>`<div class="ev"><b>${esc(e.autor||'')}${e.quando?' · '+esc(e.quando):''}</b>${esc(e.trecho||'')}</div>`).join('')}
