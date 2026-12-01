@@ -110,8 +110,15 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{padding:40px 10px;text-align:center;color:var(--mut)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
-.ag{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px;align-items:start}
-.ag textarea{width:100%;min-height:140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
+.agbar{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.bar2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px 28px;align-items:end}
+.grp>label,.grp>.lab{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:160px}
+.stline{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+.stline .warn{color:var(--warn)}.linkbtn{background:none;border:0;padding:0;color:var(--gold2);cursor:pointer;font-size:12.5px;text-decoration:underline}
+.agcfg{padding:12px 16px}.agcfg summary{cursor:pointer;font-weight:600;font-size:14px}
+.cfg3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:12px}
+.agcfg textarea{width:100%;min-height:140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
 .fld{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px;width:100%}
 .iad{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}.iad summary{cursor:pointer;color:var(--gold2);font-weight:600;font-size:13px}.iad[open]{padding-bottom:12px}.iad[open] summary{margin-bottom:8px}
 .res{display:flex;flex-direction:column;gap:12px}
@@ -123,7 +130,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .chat{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
 .msg{font-size:13px;padding:6px 10px;border-radius:8px;margin:4px 0;white-space:pre-wrap}.msg.u{background:var(--soft)}.msg.a{border:1px solid var(--line)}
 .ask{display:flex;gap:6px;margin-top:6px}.ask input{flex:1;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px}
-@media(max-width:900px){.ag,.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.bar2,.cfg3,.cols{grid-template-columns:minmax(0,1fr)}}
 @media (pointer:coarse){.btn,.toolbar select,.toolbar input,.dec select,.dec input,.top select{min-height:44px}}
 @media(max-width:1200px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g3>:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -202,21 +209,21 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <div style="text-align:center;margin-top:16px"><button class="btn" id="bMore">Mostrar mais</button></div>
 </div></section>
 
-<section class="view band" id="v-agente"><div class="wrap ag">
-  <div>
-    <div class="card" id="agZd" style="margin-bottom:12px;padding:14px 16px"></div>
-    <div class="drop" id="agDrop" style="padding:22px 16px">
-      <h3>Analisar um atendimento</h3>
-      <p class="note">Solte o PDF do ticket do Zendesk (Imprimir ticket → Salvar como PDF). Pode ser mais de um.</p>
-      <label class="btn pri" style="display:inline-flex;align-items:center">Escolher PDF<input type="file" id="agFile" accept=".pdf,.txt" multiple hidden></label>
+<section class="view band" id="v-agente"><div class="wrap">
+  <div class="card agbar" id="agZd"></div>
+  <details class="card agcfg" id="agCfg">
+    <summary>Configurações e outras formas de análise</summary>
+    <div class="cfg3">
+      <div><h3>Conexões</h3><div id="agConn" style="margin-top:8px"></div><div id="agKey" style="margin-top:12px"></div></div>
+      <div id="agPlan"><h3>Planilha do Google</h3><p class="note" style="margin:6px 0 8px">Guarda as classificações, as análises da IA e os meses importados. Assim tudo aparece igual em qualquer navegador e para todo o time.</p><div id="syncBox2"></div></div>
+      <div><h3>PDF ou texto</h3>
+        <div class="drop" id="agDrop" style="padding:14px 12px;margin-top:8px"><p class="note" style="margin:0 0 8px">Solte o PDF do ticket (Imprimir ticket → Salvar como PDF)</p><label class="btn pri" style="display:inline-flex;align-items:center">Escolher PDF<input type="file" id="agFile" accept=".pdf,.txt" multiple hidden></label></div>
+        <textarea id="agTxt" placeholder="Ou cole aqui a conversa do ticket" style="margin-top:8px;min-height:90px"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn pri" id="agGo">Analisar texto colado</button><button class="btn" id="agClr">Limpar resultados</button></div>
+      </div>
     </div>
-    <p class="note" style="margin:12px 0 4px">Ou cole a conversa do ticket:</p>
-    <textarea id="agTxt" placeholder="Cole aqui o histórico do atendimento"></textarea>
-    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn pri" id="agGo">Analisar texto colado</button><button class="btn" id="agClr">Limpar resultados</button></div>
-    <div class="card" id="agKey" style="margin-top:12px;padding:12px 14px"></div>
-    <p class="note" style="margin-top:12px">O agente lê a conversa e diz se a insatisfação vem do atendimento ou de outra área, com evidências. Nada é gravado: os resultados somem ao recarregar a página. Se o ticket estiver na fila de classificação, dá para aplicar a conclusão a ele.</p>
-  </div>
-  <div class="res" id="agRes"><div class="empty card">Nenhum atendimento analisado ainda.</div></div>
+  </details>
+  <div class="res" id="agRes" style="margin-top:16px"><div class="empty card">Nenhum atendimento analisado ainda.</div></div>
 </div></section>
 
 <section class="view band" id="v-atualizar"><div class="wrap grid2">
@@ -342,10 +349,10 @@ function renderSync(){
   if(IN_CLAUDE){boxes.forEach(b=>b.innerHTML='');return}
   const el={set innerHTML(h){boxes.forEach(b=>b.innerHTML=h)}};
   const hora=syncAt?syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
-  const msg=!SH?'Dados salvos só neste navegador. Conecte o Apps Script na aba Agente IA para salvar na planilha do Google.'
+  const msg=!SH?'Hoje os dados estão salvos só neste navegador. Conecte o Zendesk (Apps Script) em Conexões para passar a usar a planilha.'
     :syncSt==='carregando'?'Carregando dados da planilha…':syncSt==='salvando'?'Salvando na planilha…':syncSt==='erro'?'Falha ao falar com a planilha. As últimas alterações podem não ter sido salvas.'
     :syncSt==='semplan'?'O script não tem a PLANILHA_ID configurada.':`Dados salvos na planilha do Google${hora?' · sincronizado às '+hora:''}. Valem para qualquer navegador.`;
-  const L=localData();
+  const L=localData();renderStatus();
   el.innerHTML=`<p class="note" style="margin:0 0 8px">${esc(msg)}</p>
     ${SH?`<label class="note" style="display:flex;flex-direction:column;gap:4px;margin-bottom:8px">Seu nome (registra quem classificou)<input class="fld syName" value="${esc(myName())}" placeholder="Ex.: Simone"></label>`:''}
     ${SH&&!L.mig&&(L.nd||L.nm||L.ni)?`<button class="btn gold syMig">Enviar dados deste navegador para a planilha (${L.nd} classificações, ${L.ni} análises, ${L.nm} meses)</button>`:''}`;
@@ -735,8 +742,9 @@ function renderKey(){
   const k=apiKey();
   el.innerHTML=k?`<p class="note">IA conectada pela chave da API da Anthropic (…${esc(k.slice(-4))}), salva só neste navegador.</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="note" style="display:flex;gap:6px;align-items:center">Análise <select class="fld" id="kMod" style="width:auto">${Object.entries(MODELS).map(([v,[,n]])=>`<option value="${v}"${v===apiModelKey()?' selected':''}>${n}${v==='rapida'?' (mais veloz)':' (mais detalhada)'}</option>`).join('')}</select></label><button class="btn" id="kDel">Remover chave</button></div>`
    :`<p class="note" style="margin-bottom:6px">Fora do Claude, o agente usa a API da Anthropic. Cole sua chave (começa com sk-ant-). Ela fica salva só neste navegador.</p><div class="ask"><input id="kIn" type="password" placeholder="sk-ant-..." aria-label="Chave da API"><button class="btn pri" id="kSave">Salvar</button></div>`;
-  if(k){$('kDel').onclick=()=>{try{localStorage.removeItem(KEYLS)}catch(e){}renderKey()};$('kMod').onchange=e=>{try{localStorage.setItem('tb-csat-model',e.target.value)}catch(x){}toast('Modo de análise: '+MODELS[e.target.value][1])}}
+  if(k){$('kDel').onclick=()=>{try{localStorage.removeItem(KEYLS)}catch(e){}renderKey()};$('kMod').onchange=e=>{try{localStorage.setItem('tb-csat-model',e.target.value)}catch(x){}toast('Modo de análise: '+MODELS[e.target.value][1]);renderStatus()}}
   else $('kSave').onclick=()=>{const v=$('kIn').value.trim();if(!/^sk-ant-/.test(v)){toast('A chave deve começar com sk-ant-');return}try{localStorage.setItem(KEYLS,v)}catch(e){}renderKey();toast('Chave salva')};
+  renderStatus();
 }
 function agPrompt(txt,row){
   return `Você é um analista sênior de qualidade de Customer Experience da Tania Bulhões (marca brasileira premium de casa e perfumaria). Analise o histórico de um ticket do Zendesk que recebeu avaliação de CSAT e decida se a insatisfação do cliente foi causada pelo ATENDIMENTO do time de CX ou por OUTRA ÁREA da jornada (logística, produto, política de troca, loja física, site, pagamento, estoque etc.).
@@ -844,29 +852,40 @@ async function zdAnalyze(n){
   if(err){agItems.unshift({id:agSeq++,label:'#'+n,err});renderAg();return}
   await analyze(zdText(j),`#${j.ticket} - ${j.assunto||''}`,{tZd:Math.round((Date.now()-tmp.t0)/1000)});
 }
+function renderStatus(){
+  const el=$('agStat');if(!el)return;
+  const k=apiKey(),L=localData(),parts=[];
+  parts.push(zdCfg()?'Zendesk conectado':'<span class="warn">Zendesk não conectado</span>');
+  parts.push(k?'IA: '+esc(MODELS[apiModelKey()][1]):'<span class="warn">Sem chave da API</span>');
+  parts.push(SH?(syncSt==='erro'?'<span class="warn">Falha ao salvar na planilha</span>':'Dados na planilha'+(syncAt?' · sincronizado às '+syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')):'Dados só neste navegador');
+  if(SH&&!L.mig&&(L.nd||L.nm||L.ni))parts.push('<span class="warn">Há dados deste navegador ainda não enviados para a planilha</span>');
+  el.innerHTML=parts.join(' · ')+' · <button class="linkbtn" id="agCfgBtn">Configurações</button>';
+  $('agCfgBtn').onclick=()=>{$('agCfg').open=true;$('agCfg').scrollIntoView({behavior:'smooth',block:'start'})};
+}
 function renderZd(){
-  const el=$('agZd');if(IN_CLAUDE){el.hidden=true;return}
+  const el=$('agZd'),conn=$('agConn');
+  if(IN_CLAUDE){el.hidden=true;$('agPlan').hidden=true;conn.innerHTML='<p class="note">A busca no Zendesk funciona na versão do painel no GitHub. Aqui, use PDF ou texto colado.</p>';$('agCfg').open=true;return}
   const c=zdCfg();
-  if(!c){el.innerHTML=`<h3>Buscar no Zendesk</h3><p class="note" style="margin:4px 0 8px">Cole o link do Apps Script (aplicativo da Web) e a chave do painel definida no script.</p>
-    <div style="display:grid;gap:6px"><input class="fld" id="zdUrl" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Link do Apps Script"><input class="fld" id="zdKey" type="password" placeholder="Chave do painel" aria-label="Chave do painel"><button class="btn pri" id="zdSave">Conectar</button></div>`;
+  if(!c){
+    el.innerHTML=`<div class="stline" style="border:0;padding:0" id="agStat"></div><p class="note" style="margin:0">Conecte o Zendesk em Configurações para buscar tickets pelo número e analisar em lote.</p>`;
+    conn.innerHTML=`<p class="note" style="margin:0 0 6px">Zendesk: cole o link do Apps Script (termina em /exec) e a PAINEL_CHAVE.</p>
+      <div style="display:grid;gap:6px"><input class="fld" id="zdUrl" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Link do Apps Script"><input class="fld" id="zdKey" type="password" placeholder="Chave do painel" aria-label="Chave do painel"><button class="btn pri" id="zdSave">Conectar</button></div>`;
+    $('agCfg').open=true;
     $('zdSave').onclick=async()=>{const url=$('zdUrl').value.trim(),key=$('zdKey').value.trim();
       if(!/^https:\/\/script\.google\.com\//.test(url)||!key){toast('Preencha o link do script e a chave.');return}
       try{localStorage.setItem(ZDLS,JSON.stringify({url,key}))}catch(e){}
       let j=null;try{j=await zdFetch({teste:1})}catch(e){}
       if(!j||!j.ok){try{localStorage.removeItem(ZDLS)}catch(e){}toast(j&&j.erro==='chave_invalida'?ZDERR.chave_invalida:'Não consegui conectar ao script.');return}
       toast('Zendesk conectado');renderZd();startSheet()};
-    return}
-  el.innerHTML=`<h3>Buscar no Zendesk</h3><form class="ask" id="zdForm" style="margin-top:8px"><input id="zdNum" inputmode="numeric" placeholder="Nº do ticket (ex.: 153093)" aria-label="Número do ticket"><button class="btn pri">Analisar</button></form>
-    <p class="note" style="margin-top:6px">Vários tickets: separe por vírgula. <button class="more" id="zdOff">desconectar</button></p>
-    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
-      <h3>Analisar em lote</h3>
-      <p class="note" style="margin:2px 0 8px">Notas 1 a 3 do período e filtros escolhidos no topo.</p>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="fld" id="zdSel" style="width:auto"><option value="p">Só pendentes</option><option value="a">Todas as negativas</option></select><button class="btn pri" id="zdAll">Analisar todas</button><button class="btn" id="zdStop" hidden>Parar</button></div>
-      <div class="status" id="zdProg"></div>
-      <button class="btn gold" id="zdApply" hidden style="margin-top:8px"></button>
+    renderSync();renderStatus();return}
+  el.innerHTML=`<div class="bar2">
+      <form class="grp" id="zdForm"><label for="zdNum">Buscar ticket no Zendesk</label><div class="row"><input class="fld" id="zdNum" inputmode="numeric" placeholder="Nº do ticket (vários: separe por vírgula)"><button class="btn pri">Analisar</button></div></form>
+      <div class="grp"><span class="lab">Analisar em lote · notas 1 a 3 do período e filtros do topo</span><div class="row"><select class="fld" id="zdSel" style="width:auto"><option value="p">Só pendentes</option><option value="a">Todas as negativas</option></select><button class="btn pri" id="zdAll">Analisar todas</button><button class="btn" id="zdStop" hidden>Parar</button><button class="btn gold" id="zdApply" hidden></button></div></div>
     </div>
-    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><h3>Planilha</h3><div id="syncBox2" style="margin-top:6px"></div></div>`;
-  renderSync();
+    <div class="status" id="zdProg" style="margin:0"></div>
+    <div class="stline" id="agStat"></div>`;
+  conn.innerHTML=`<p class="note" style="margin:0">Zendesk conectado pelo Apps Script. <button class="linkbtn" id="zdOff">Desconectar</button></p>`;
+  renderSync();renderStatus();refreshApply();
   $('zdForm').onsubmit=async e=>{e.preventDefault();const ns=($('zdNum').value.match(/\d{4,8}/g)||[]);if(!ns.length){toast('Digite o número do ticket.');return}
     $('zdNum').value='';await Promise.all([...new Set(ns)].map(zdAnalyze))};
   $('zdOff').onclick=()=>{try{localStorage.removeItem(ZDLS)}catch(e){}SH=false;LS=true;lsLoad();iaLoad();merge();fillFilters();render();renderSync();renderZd()};
