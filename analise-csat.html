@@ -597,12 +597,15 @@ async function pdfText(file){
 }
 const IN_CLAUDE=typeof claude!=='undefined'&&!!claude.use;
 const KEYLS='tb-csat-apikey';
+const MODELS={rapida:['claude-haiku-5-5','Rápida'],completa:['claude-sonnet-5-5','Completa']};
+function apiModelKey(){try{return localStorage.getItem('tb-csat-model')||'rapida'}catch(e){return 'rapida'}}
+function apiModel(){return (MODELS[apiModelKey()]||MODELS.rapida)[0]}
 function apiKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
 function apiSample(){
   const call=async(input,opts={})=>{
     const messages=typeof input==='string'?[{role:'user',content:input}]:input;
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:4000,messages})});
+      body:JSON.stringify({model:apiModel(),max_tokens:2500,messages})});
     if(!r.ok)throw {code:r.status===401?'bad_key':r.status===429?'rate_limited':'api',message:await r.text()};
     const j=await r.json();const text=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');
     if(opts.onText)opts.onText({text,delta:text});return {text};
@@ -618,9 +621,9 @@ function renderKey(){
   const el=$('agKey');if(!el)return;
   if(IN_CLAUDE){el.innerHTML='<p class="note">IA: usando o Claude deste painel.</p>';return}
   const k=apiKey();
-  el.innerHTML=k?`<p class="note">IA conectada pela chave da API da Anthropic (…${esc(k.slice(-4))}), salva só neste navegador.</p><button class="btn" id="kDel">Remover chave</button>`
+  el.innerHTML=k?`<p class="note">IA conectada pela chave da API da Anthropic (…${esc(k.slice(-4))}), salva só neste navegador.</p><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="note" style="display:flex;gap:6px;align-items:center">Análise <select class="fld" id="kMod" style="width:auto">${Object.entries(MODELS).map(([v,[,n]])=>`<option value="${v}"${v===apiModelKey()?' selected':''}>${n}${v==='rapida'?' (mais veloz)':' (mais detalhada)'}</option>`).join('')}</select></label><button class="btn" id="kDel">Remover chave</button></div>`
    :`<p class="note" style="margin-bottom:6px">Fora do Claude, o agente usa a API da Anthropic. Cole sua chave (começa com sk-ant-). Ela fica salva só neste navegador.</p><div class="ask"><input id="kIn" type="password" placeholder="sk-ant-..." aria-label="Chave da API"><button class="btn pri" id="kSave">Salvar</button></div>`;
-  if(k)$('kDel').onclick=()=>{try{localStorage.removeItem(KEYLS)}catch(e){}renderKey()};
+  if(k){$('kDel').onclick=()=>{try{localStorage.removeItem(KEYLS)}catch(e){}renderKey()};$('kMod').onchange=e=>{try{localStorage.setItem('tb-csat-model',e.target.value)}catch(x){}toast('Modo de análise: '+MODELS[e.target.value][1])}}
   else $('kSave').onclick=()=>{const v=$('kIn').value.trim();if(!/^sk-ant-/.test(v)){toast('A chave deve começar com sk-ant-');return}try{localStorage.setItem(KEYLS,v)}catch(e){}renderKey();toast('Chave salva')};
 }
 function agPrompt(txt,row){
@@ -644,24 +647,24 @@ ${txt.slice(0,45000)}
 const agItems=[];let agSeq=0;
 function findRow(txt,name){const m=(name||'').match(/\d{5,7}/)||txt.match(/#(\d{5,7})/);if(!m)return null;const t=m[1]||m[0];
   return ROWS.filter(r=>r.t===t).sort((a,b)=>a.n1-b.n1)[0]||null}
-async function analyze(txt,label){
+async function analyze(txt,label,pre){
   if(!txt||txt.length<40){toast('Texto muito curto para analisar.');return}
-  const it={id:agSeq++,label,txt,row:findRow(txt,label),res:null,err:null,msgs:[],busy:true};agItems.unshift(it);renderAg();
+  const it={id:agSeq++,label,txt,row:findRow(txt,label),res:null,err:null,msgs:[],busy:true,stage:'Analisando com IA…',t0:Date.now(),tZd:pre&&pre.tZd};agItems.unshift(it);renderAg();
   const sample=await getSample();
   if(!sample){it.busy=false;it.err='Para usar o agente fora do Claude, salve a chave da API da Anthropic no quadro ao lado.';renderAg();return}
-  try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'complex'});it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
+  try{const r=await sample.json(agPrompt(txt,it.row),{modelTier:'default'});it.tAi=Math.round((Date.now()-it.t0)/1000);it.res=r&&typeof r==='object'?r:null;if(!it.res)it.err='A resposta não veio no formato esperado. Tente de novo.'}
   catch(e){it.err=e&&e.code==='bad_key'?'A chave da API foi recusada. Confira se está correta e ativa.':e&&e.code==='not_granted'?'O acesso à IA não foi autorizado nesta página.':e&&e.code==='rate_limited'?'Muitas análises seguidas. Aguarde alguns segundos e tente de novo.':'Não foi possível analisar agora. Tente de novo.'}
   it.busy=false;renderAg();
 }
 function renderAg(){
   const el=$('agRes');if(!agItems.length){el.innerHTML='<div class="empty card">Nenhum atendimento analisado ainda.</div>';return}
   el.innerHTML=agItems.map(it=>{
-    if(it.busy)return `<div class="card"><h3>${esc(it.label)}</h3><p class="note">Lendo o histórico e analisando…</p><div class="prog"><i style="width:60%"></i></div></div>`;
+    if(it.busy)return `<div class="card"><h3>${esc(it.label)}</h3><p class="note">${esc(it.stage||'Analisando…')} <span class="tick" data-t0="${it.t0||Date.now()}"></span></p><div class="prog"><i style="width:60%"></i></div></div>`;
     if(it.err)return `<div class="card"><h3>${esc(it.label)}</h3><p class="nocom">${esc(it.err)}</p></div>`;
     const r=it.res,rel=String(r.rel||''),row=it.row,list=a=>Array.isArray(a)&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="note">—</p>';
     const canApply=row&&row.n1<=3&&canWrite&&(r.decisao==='Manter'||r.decisao==='Expurgar');
     return `<article class="card" data-i="${it.id}">
-      <div class="meta"><span>${esc(it.label)}</span>${r.ticket?`<span>Ticket #${esc(r.ticket)}</span>`:''}${r.cliente?`<span>${esc(r.cliente)}</span>`:''}${r.nota!=null?`<span class="nota">CSAT <b>${esc(r.nota)}</b></span>`:''}<span>confiança ${esc(r.confianca||'—')}</span></div>
+      <div class="meta"><span>${esc(it.label)}</span>${r.ticket?`<span>Ticket #${esc(r.ticket)}</span>`:''}${r.cliente?`<span>${esc(r.cliente)}</span>`:''}${r.nota!=null?`<span class="nota">CSAT <b>${esc(r.nota)}</b></span>`:''}<span>confiança ${esc(r.confianca||'—')}</span>${it.tZd!=null||it.tAi!=null?`<span>${it.tZd!=null?'Zendesk '+it.tZd+'s · ':''}IA ${it.tAi??'—'}s</span>`:''}</div>
       <div class="vd"><span class="chip ${relCls(rel)}">${esc(rel)}</span><span class="big">${esc(r.decisao==='Expurgar'?'Expurgar':'Manter')} · ${esc(r.area||'')}</span><span class="note">${esc(r.causa||'')}</span></div>
       <div style="font-weight:600">${esc(r.veredito||'')}</div>
       <p style="margin:4px 0 6px;font-size:13.5px">${esc(r.justificativa||'')}</p>
@@ -678,7 +681,7 @@ function renderAg(){
 $('agRes').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act="apply"]');if(!b)return;const it=agItems.find(x=>x.id==b.closest('[data-i]').dataset.i);const r=it.res,row=it.row;
   await writeDecs(row.m,{[row.k]:{st:r.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(r.area)?r.area:null,causa:CAUSAS.includes(r.causa)?r.causa:null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:uid,em:new Date().toISOString()}});
-  toast('Classificação aplicada ao ticket #'+row.t);renderAg();
+  toast('Classificação aplicada ao ticket #'+row.t);renderAg();refreshApply();
 });
 $('agRes').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,q=f.querySelector('input').value.trim();if(!q)return;const it=agItems.find(x=>x.id==f.closest('[data-i]').dataset.i);
@@ -713,17 +716,17 @@ function zdText(j){
   const cf=Object.entries(j.campos||{});if(cf.length)L.push('Campos: '+cf.map(([k,v])=>k+': '+v).join(' | '));
   if((j.tags||[]).length)L.push('Tags: '+j.tags.join(', '));
   L.push('','Mensagens (ordem cronológica):');
-  (j.mensagens||[]).forEach(m=>L.push('',`[${m.quando}] ${m.autor} (${m.papel})${m.interna?' [Observação interna — não visível ao cliente]':''}:`,m.texto));
+  (j.mensagens||[]).forEach(m=>L.push('',`[${m.quando}] ${m.autor} (${m.papel})${m.interna?' [Observação interna — não visível ao cliente]':''}:`,String(m.texto||'').replace(/&nbsp;/g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim()));
   return L.join('\n');
 }
 async function zdAnalyze(n){
-  const tmp={id:agSeq++,label:'#'+n,busy:true};agItems.unshift(tmp);renderAg();
+  const tmp={id:agSeq++,label:'#'+n,busy:true,stage:'Buscando no Zendesk…',t0:Date.now()};agItems.unshift(tmp);renderAg();
   let j=null,err=null;
   try{j=await zdFetch({ticket:n})}catch(e){err='Não consegui falar com o Apps Script. Confira o link da implantação.'}
   agItems.splice(agItems.indexOf(tmp),1);
   if(!err&&j&&j.erro)err=ZDERR[j.erro]||('Erro no script: '+(j.detalhe||j.erro));
   if(err){agItems.unshift({id:agSeq++,label:'#'+n,err});renderAg();return}
-  await analyze(zdText(j),`#${j.ticket} - ${j.assunto||''}`);
+  await analyze(zdText(j),`#${j.ticket} - ${j.assunto||''}`,{tZd:Math.round((Date.now()-tmp.t0)/1000)});
 }
 function renderZd(){
   const el=$('agZd');if(IN_CLAUDE){el.hidden=true;return}
@@ -738,12 +741,48 @@ function renderZd(){
       toast('Zendesk conectado');renderZd()};
     return}
   el.innerHTML=`<h3>Buscar no Zendesk</h3><form class="ask" id="zdForm" style="margin-top:8px"><input id="zdNum" inputmode="numeric" placeholder="Nº do ticket (ex.: 153093)" aria-label="Número do ticket"><button class="btn pri">Analisar</button></form>
-    <p class="note" style="margin-top:6px">Vários tickets: separe por vírgula. <button class="more" id="zdOff">desconectar</button></p>`;
+    <p class="note" style="margin-top:6px">Vários tickets: separe por vírgula. <button class="more" id="zdOff">desconectar</button></p>
+    <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px">
+      <h3>Analisar em lote</h3>
+      <p class="note" style="margin:2px 0 8px">Notas 1 a 3 do período e filtros escolhidos no topo.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><select class="fld" id="zdSel" style="width:auto"><option value="p">Só pendentes</option><option value="a">Todas as negativas</option></select><button class="btn pri" id="zdAll">Analisar todas</button><button class="btn" id="zdStop" hidden>Parar</button></div>
+      <div class="status" id="zdProg"></div>
+      <button class="btn gold" id="zdApply" hidden style="margin-top:8px"></button>
+    </div>`;
   $('zdForm').onsubmit=async e=>{e.preventDefault();const ns=($('zdNum').value.match(/\d{4,8}/g)||[]);if(!ns.length){toast('Digite o número do ticket.');return}
-    $('zdNum').value='';for(const n of [...new Set(ns)])await zdAnalyze(n)};
+    $('zdNum').value='';await Promise.all([...new Set(ns)].map(zdAnalyze))};
   $('zdOff').onclick=()=>{try{localStorage.removeItem(ZDLS)}catch(e){}renderZd()};
+  $('zdAll').onclick=runBatch;$('zdStop').onclick=()=>{batchStop=true;$('zdProg').textContent='Parando depois dos tickets em andamento…'};
+  $('zdApply').onclick=applyBatch;
+}
+let batchStop=false;
+function batchApplicable(){return agItems.filter(it=>it.res&&it.row&&it.row.n1<=3&&stOf(it.row)==='Pendente'&&(it.res.decisao==='Manter'||it.res.decisao==='Expurgar'))}
+function refreshApply(){const b=$('zdApply');if(!b)return;const l=batchApplicable();b.hidden=!l.length||!canWrite;b.textContent=`Aplicar conclusões na fila (${l.length})`}
+async function runBatch(){
+  if(!apiKey()){toast('Salve a chave da API da Anthropic primeiro.');return}
+  const done=new Set(agItems.filter(it=>it.res&&it.row).map(it=>it.row.t));
+  const mode=$('zdSel').value;
+  const ts=[...new Set(filtered().filter(r=>r.n1<=3&&(mode==='a'||stOf(r)==='Pendente')&&/^\d+$/.test(r.t||'')).map(r=>r.t))].filter(t=>!done.has(t));
+  if(!ts.length){toast('Nenhum ticket para analisar neste filtro.');return}
+  const per=$('fPer').selectedOptions[0]?.textContent||'';
+  if(!await ask('Analisar em lote?',`${ts.length} tickets com nota 1 a 3 (${per}) serão buscados no Zendesk e analisados pela IA, 3 por vez. Cada análise consome créditos da API. Nada é aplicado sem você confirmar depois.`))return;
+  batchStop=false;$('zdAll').disabled=true;$('zdStop').hidden=false;
+  let n=0;const fila=[...ts];
+  const prog=()=>{$('zdProg').textContent=`${n} de ${ts.length} analisados`};prog();
+  const worker=async()=>{while(fila.length&&!batchStop){const t=fila.shift();await zdAnalyze(t);n++;prog();refreshApply()}};
+  await Promise.all([worker(),worker(),worker()]);
+  $('zdAll').disabled=false;$('zdStop').hidden=true;
+  $('zdProg').textContent=`${n} de ${ts.length} analisados${batchStop?' (interrompido)':''}. Confira os resultados ao lado.`;refreshApply();
+}
+async function applyBatch(){
+  const l=batchApplicable();if(!l.length)return;const m=l.filter(it=>it.res.decisao==='Manter').length;
+  if(!await ask('Aplicar conclusões?',`${l.length} avaliações pendentes serão classificadas conforme a análise da IA: ${m} mantidas e ${l.length-m} expurgadas. O veredito vai para a observação, e dá para desfazer uma a uma na Classificação.`))return;
+  const em=new Date().toISOString();
+  await saveDecs(l.map(it=>[it.row,{st:it.res.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(it.res.area)?it.res.area:null,causa:CAUSAS.includes(it.res.causa)?it.res.causa:null,obs:('Agente IA: '+(it.res.veredito||'')).slice(0,300),por:uid,em}]));
+  toast(l.length+' avaliações classificadas');renderAg();refreshApply();
 }
 renderZd();
+setInterval(()=>{document.querySelectorAll('.tick').forEach(e=>{e.textContent='· '+Math.round((Date.now()-e.dataset.t0)/1000)+'s'})},1000);
 
 /* ---------- navegação ---------- */
 function route(){const v=(location.hash||'#indicadores').slice(1);const ok=['indicadores','classificacao','base','agente','atualizar'].includes(v)?v:'indicadores';
