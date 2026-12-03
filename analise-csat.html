@@ -43,6 +43,7 @@ nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(2.5vw,16px)}
 nav.tabs a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent;font-weight:500}
 nav.tabs a.on{color:var(--ink);border-color:var(--gold)}
 .badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:20px;background:var(--warn);color:#fff;font-size:12px;text-align:center;margin-left:6px}
+.gwarn{background:light-dark(#F6E3DE,#3a2622);color:var(--warn);padding:9px max(2.5vw,16px);font-size:13px;font-weight:500}
 .view{display:none}.view.on{display:block}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .g21{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
@@ -163,6 +164,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   <a href="#atualizar" data-v="atualizar">Atualizar mês</a>
   <a href="#config" data-v="config">Configurações</a>
 </div></nav>
+<div id="gWarn" class="gwarn" hidden></div>
 
 <main>
 <section class="view band" id="v-indicadores"><div class="wrap">
@@ -364,22 +366,28 @@ function enqueue(path,fn){const p=(queues[path]||Promise.resolve()).then(fn,fn);
 const NOMELS='tb-csat-nome';
 function myName(){try{return localStorage.getItem(NOMELS)||''}catch(e){return ''}}
 function meuId(){return uid||myName()||null}
-let syncSt='',syncAt=null;
+const REQ_VERSAO=6;let syncSt='',syncAt=null,scriptVer=null,syncErr='';
 function setSync(st){syncSt=st;if(st==='ok')syncAt=new Date();renderSync()}
 function shPost(obj){
   setSync('salvando');
   return enqueue('sh',async()=>{
     const c=zdCfg();
-    try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({...obj,chave:c.key})});const j=await r.json();
+    let j=null;
+    try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({...obj,chave:c.key})});const t=await r.text();
+      try{j=JSON.parse(t)}catch(x){throw {erro:/doPost|função|function/i.test(t)?'sem_dopost':'resposta_invalida'}}
       if(j.erro)throw j;setSync('ok');return j}
-    catch(e){setSync('erro');toast(e&&e.erro==='sem_planilha'?'O script ainda não tem a PLANILHA_ID configurada.':'Não consegui salvar na planilha. Confira a conexão e tente de novo.');throw e}
+    catch(e){
+      const er=e&&e.erro;
+      syncErr=er==='sem_planilha'?'O script não tem a PLANILHA_ID configurada.':er==='acao_invalida'||er==='sem_dopost'?'O Apps Script publicado está desatualizado. Publique a nova versão (Implantar → Gerenciar implantações → Editar → Nova versão).':er==='chave_invalida'?'A chave do painel não confere com a do script.':er==='falha'?'Erro no script: '+String(e.detalhe||'').slice(0,120):'Não consegui falar com o Apps Script. Confira a internet e tente de novo.';
+      setSync('erro');toast('Não salvou na planilha: '+syncErr);throw e}
   });
 }
 async function shLoad(){
   const c=zdCfg();if(!c)return false;setSync('carregando');
   try{const u=c.url+(c.url.includes('?')?'&':'?')+new URLSearchParams({acao:'carregar',chave:c.key});const j=await (await fetch(u)).json();
-    if(j.erro){setSync(j.erro==='sem_planilha'?'semplan':'erro');return false}
-    DEC=j.dec||{};MONTHS=j.meses||{};IA=j.ia||{};if(Array.isArray(j.regras)&&j.regras.length)REGRAS=j.regras;renderKB();merge();fillFilters();render();setSync('ok');return true}
+    if(j.erro){syncErr=j.erro==='sem_planilha'?'O script não tem a PLANILHA_ID configurada.':j.erro==='ticket_invalido'?'O Apps Script publicado está desatualizado. Publique a nova versão.':'Erro ao carregar da planilha.';setSync(j.erro==='sem_planilha'?'semplan':'erro');return false}
+    scriptVer=j.versao||0;if(scriptVer<REQ_VERSAO)syncErr='O Apps Script publicado está desatualizado (versão '+scriptVer+'; precisa da '+REQ_VERSAO+'). Publique a nova versão para as decisões ficarem salvas.';else syncErr='';
+    DEC=j.dec||{};MONTHS=j.meses||{};IA=j.ia||{};if(Array.isArray(j.regras)&&j.regras.length)REGRAS=j.regras;renderKB();merge();fillFilters();render();setSync(scriptVer<REQ_VERSAO?'erro':'ok');return true}
   catch(e){setSync('erro');return false}
 }
 async function startSheet(){
@@ -409,7 +417,7 @@ function renderSync(){
 }
 async function writeDecs(m,obj){ // obj: {key:dec}
   DEC[m]={...(DEC[m]||{}),...obj};render();
-  if(SH)return shPost({acao:'salvarDec',m,itens:obj});
+  if(SH)return shPost({acao:'salvarDec',m,itens:obj}).catch(()=>{});
   if(LS){lsSave();return}
   return enqueue('decisoes/'+m,async()=>{
     const ref=db.doc('decisoes/'+m);
@@ -893,7 +901,7 @@ $('agRes').addEventListener('click',async e=>{
   const ra=e.target.closest('[data-act="reana"]');if(ra){const it=findIt(ra.closest('[data-i]').dataset.i);if(it)reanalisar(it);return}
   const b=e.target.closest('[data-act="keep"],[data-act="purge"]');if(!b)return;const it=findIt(b.closest('[data-i]').dataset.i);if(!it)return;const r=it.res,row=it.row;
   await writeDecs(row.m,{[row.k]:{st:b.dataset.act==='purge'?'Expurgada':'Mantida',area:AREAS.includes(r.area)?r.area:null,causa:CAUSAS.includes(r.causa)?r.causa:null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:meuId(),em:new Date().toISOString()}});
-  toast((b.dataset.act==='purge'?'Expurgada':'Mantida')+' — ticket #'+row.t);renderAg();
+  toast((b.dataset.act==='purge'?'Expurgada':'Mantida')+' — ticket #'+row.t+' (veja em Classificação › Situação)');renderAg();
 });
 $('agRes').addEventListener('submit',async e=>{
   e.preventDefault();const f=e.target,q=f.querySelector('input').value.trim();if(!q)return;const it=findIt(f.closest('[data-i]').dataset.i);if(!it||!it.txt)return;
@@ -941,11 +949,12 @@ async function zdAnalyze(n){
   await analyze(zdText(j),`#${j.ticket} - ${j.assunto||''}`,{tZd:Math.round((Date.now()-tmp.t0)/1000)});
 }
 function renderStatus(){
+  const gw=$('gWarn');if(gw){const old=scriptVer!=null&&scriptVer<REQ_VERSAO,bad=SH&&(syncSt==='erro'||syncSt==='semplan'||old);if(old&&!syncErr)syncErr='O Apps Script publicado está desatualizado. Publique a nova versão.';gw.hidden=!bad;if(bad)gw.textContent='Atenção: '+(syncErr||'as últimas alterações não foram salvas na planilha.')+' Enquanto isso, decisões feitas aqui podem se perder ao recarregar.'}
   const el=$('agStat');if(!el)return;
   const k=apiKey(),L=localData(),parts=[];
   parts.push(zdCfg()?'Zendesk conectado':'<span class="warn">Zendesk não conectado</span>');
   parts.push(k?'IA: '+esc(MODELS[apiModelKey()][1]):'<span class="warn">Sem chave da API</span>');
-  parts.push(SH?(syncSt==='erro'||syncSt==='semplan'?'<span class="warn">Falha ao salvar — tente de novo</span>':'Dados salvos para qualquer navegador'+(syncAt?' (às '+syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+')':'')):'<span class="warn">Dados só neste navegador</span>');
+  parts.push(SH?(syncSt==='erro'||syncSt==='semplan'||(scriptVer!=null&&scriptVer<REQ_VERSAO)?'<span class="warn">Atenção: '+esc(syncErr||'falha ao salvar na planilha')+'</span>':'Dados salvos para qualquer navegador'+(syncAt?' (às '+syncAt.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+')':'')):'<span class="warn">Dados só neste navegador</span>');
   el.innerHTML=parts.join(' · ')+' · <button class="linkbtn" id="agCfgBtn">Configurações</button>';
   $('agCfgBtn').onclick=()=>{location.hash='config'};
 }
