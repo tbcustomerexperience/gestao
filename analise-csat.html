@@ -854,8 +854,11 @@ function agList(){
 }
 function renderAg(){
   const el=$('agRes'),L=agList();
-  if(!L.length){el.innerHTML='<div class="empty card">Nenhuma análise pendente de decisão neste período. As análises aparecem aqui até você clicar em Manter ou Expurgar.</div>';return}
-  el.innerHTML=`<p class="note" style="margin:0 0 8px">${(n=>n===1?'1 análise aguardando':n+' análises aguardando')(L.filter(x=>x.res).length)} sua decisão${L.some(x=>x.busy)?' · analisando…':''}</p>`+L.map(it=>{
+  const pend=filtered().filter(r=>r.n1<=3&&stOf(r)==='Pendente'),tp=[...new Set(pend.map(r=>r.t))],com=tp.filter(t=>IA[t]||agItems.some(i=>i.res&&i.row&&i.row.t===t)).length,falta=tp.length-com;
+  const can=!IN_CLAUDE&&zdCfg()&&apiKey();
+  const head=`<div class="row" style="margin:0 0 10px;gap:12px"><span class="note">${com} de ${tp.length} pendentes do período com análise da IA${L.some(x=>x.busy)?' · analisando…':''}</span>${falta>0&&can&&!L.some(x=>x.busy)?`<button class="btn" id="agFalta">Analisar as ${falta} que faltam</button>`:''}</div>`;
+  if(!L.length){el.innerHTML=head+'<div class="empty card">Nenhuma análise aguardando decisão neste período. As análises aparecem aqui até você clicar em Manter ou Expurgar.</div>';bindFalta();return}
+  el.innerHTML=head+L.map(it=>{
     if(it.busy)return `<div class="card"><h3>${esc(it.label)}</h3><p class="note">${esc(it.stage||'Analisando…')} <span class="tick" data-t0="${it.t0||Date.now()}"></span></p><div class="prog"><i style="width:60%"></i></div></div>`;
     if(it.err)return `<div class="card" data-i="${it.id}"><h3>${esc(it.label)}</h3><p class="nocom">${esc(it.err)}</p>${it.det?`<p class="note">Detalhe: ${esc(it.det)}</p>`:''}${it.txt?'<button class="btn" data-act="retry" style="margin-top:8px">Tentar de novo</button>':''}</div>`;
     const r=it.res,rel=String(r.rel||''),row=it.row,list=a=>Array.isArray(a)&&a.length?'<ul>'+a.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="note">—</p>';
@@ -876,8 +879,9 @@ function renderAg(){
       ${it.txt?`<div class="chat">${it.msgs.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')}
         <form class="ask" data-act="ask"><input placeholder="Pergunte algo sobre este atendimento" aria-label="Pergunta"><button class="btn">Perguntar</button></form></div>`:''}
     </article>`}).join('');
-  refreshApply();
+  refreshApply();bindFalta();
 }
+function bindFalta(){const b=$('agFalta');if(b)b.onclick=()=>{const sel=$('zdSel');if(sel)sel.value='p';runBatch()}}
 function reanalisar(it){
   const t=(it.row&&it.row.t)||'';
   const i=agItems.indexOf(it);if(i>=0)agItems.splice(i,1);if(t)delete SYN[t];
