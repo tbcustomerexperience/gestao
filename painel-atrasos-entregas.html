@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atrasos em Entregas | Tania Bulhões</title>
+<title>Nível de Serviço de Entregas | Tania Bulhões</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=DM+Sans:wght@400;500;700&family=EB+Garamond:ital@1&display=swap">
 <style>
@@ -226,12 +226,88 @@ dialog ol{margin:12px 0 0;padding-left:20px;line-height:1.7}
 dialog a{color:var(--verde-txt)}
 @media (max-width:640px){.topo-dir{margin-left:0}.cab .barra{margin-left:0}.pagina{padding-top:18px}}
 @media print{.topo-dir button,.abas{display:none}body{background:#fff}}
+
+/* ===== abertura com cara de painel ===== */
+.abre{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;padding:16px 0 14px}
+.abre h1{font-size:clamp(26px,2vw,32px);line-height:1.2}
+.abre h1 br{display:none}
+.abre p{margin:0;font-size:14px;color:var(--suave);max-width:none}
+.kpis>div{padding:14px 20px}.kpis .num{font-size:38px}.kpis strong{margin-top:0}
+.cx,.dois>section,.uf-topo>section{padding:18px 24px}
+.cx,.faixa,.dois,.uf-topo{margin-top:14px}.dois,.uf-topo{gap:14px}
+h2{font-size:23px}
+.bm{height:292px;margin-top:8px}
+.tx{margin-top:8px}.tx button{padding:5px 0}.tx i{margin-top:4px}
+.filtros{padding-top:10px}
+/* 1 e 2: faixa ou menu verde */
+body[data-l="1"] .topo,body[data-l="2"] .topo{background:var(--verde-esc);border:0}
+body:is([data-l="1"],[data-l="2"]) .marca{color:#fff}
+body:is([data-l="1"],[data-l="2"]) .abas button{color:#C9D6CC}
+body:is([data-l="1"],[data-l="2"]) .abas button:hover{color:#fff}
+body:is([data-l="1"],[data-l="2"]) .topo-dir{color:#C9D6CC}
+body:is([data-l="1"],[data-l="2"]) .topo .bt{background:none;border-color:#7F9A88;color:#fff}
+body:is([data-l="1"],[data-l="2"]) .topo .bt:hover{background:#2C4F3A}
+body[data-l="1"] .pagina{padding-top:0}
+body[data-l="1"] .topo{margin:0 calc(-1*clamp(16px,3.4vw,54px));padding:10px clamp(16px,3.4vw,54px);border-radius:15px 15px 0 0}
+body[data-l="1"] .abas button[aria-selected=true]{color:#fff;border-color:var(--ouro)}
+@media (max-width:640px){body[data-l="1"] .topo{margin:0 -14px;padding:14px}}
+@media (min-width:1000px){
+ body[data-l="2"] .pagina{display:grid;grid-template-columns:216px minmax(0,1fr);column-gap:34px;padding:0 34px 0 0}
+ body[data-l="2"] .pagina>*{grid-column:2;grid-row:1;min-width:0}
+ body[data-l="2"] .topo{grid-column:1;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:26px;padding:30px 14px 26px;border-radius:15px 0 0 15px}
+ body[data-l="2"] .topo>*{position:sticky}
+ body[data-l="2"] .marca{top:30px;font-size:26px;padding:0 12px;line-height:1.1}
+ body[data-l="2"] .abas{top:86px;flex-direction:column;flex-wrap:nowrap;gap:4px}
+ body[data-l="2"] .abas button{text-align:left;border:0;border-radius:8px;padding:12px}
+ body[data-l="2"] .abas button[aria-selected=true]{background:#33573F;color:#fff}
+ body[data-l="2"] .topo-dir{top:312px;margin:24px 0 0;flex-direction:column;align-items:stretch;padding:0 12px;line-height:1.55}
+ body[data-l="2"] section[role=tabpanel]{padding:14px 0 34px}
+}
+@media (max-width:999px){body[data-l="2"] .pagina{padding-top:0}body[data-l="2"] .topo{margin:0 calc(-1*clamp(14px,3.4vw,54px));padding:14px clamp(14px,3.4vw,54px);border-radius:15px 15px 0 0}body[data-l="2"] .abas button[aria-selected=true]{color:#fff;border-color:var(--ouro)}}
+/* 3: indicadores em coluna */
+@media (min-width:1100px){
+ body[data-l="3"] #rCorpo{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 14px}
+ body[data-l="3"] #rCorpo>*{grid-column:1/-1}
+ body[data-l="3"] #rCorpo>.kpis{grid-column:1;grid-row:2/span 2;display:flex;flex-direction:column;gap:10px}
+ body[data-l="3"] #rCorpo>.kpis>div{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 20px}
+ body[data-l="3"] #rCorpo>.meses{grid-column:2;margin-top:0}
+ body[data-l="3"] #rCorpo>.cx{grid-column:2}
+}
+body[data-l="3"] .bm{height:348px}
+
+.miolo{min-width:0}
+.titulo{margin-right:auto;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:500;font-size:40px;line-height:1.1;color:var(--verde-esc)}
+.abre h1{font-size:26px}
+@media (max-width:640px){.titulo{font-size:34px}.abre h1{font-size:24px}}
+@media (max-width:1480px){.titulo{flex-basis:100%}}
+@media (max-width:999px){.marca{display:none}.filtros{justify-content:flex-start}}
+@media (min-width:1000px){body[data-l="2"] .miolo{padding:14px 0 34px}body[data-l="2"] section[role=tabpanel]{padding:0}}
+body[data-l="2"] .topo{background:#EDF1E8}
+body[data-l="2"] .marca{color:var(--verde-esc)}
+body[data-l="2"] .abas button{color:#4F5F52}
+body[data-l="2"] .abas button:hover{color:var(--verde-esc);background:#E1E9DA}
+body[data-l="2"] .abas button[aria-selected=true]{background:#fff;color:var(--verde-esc);box-shadow:0 0 0 1px #D3DECB}
+body[data-l="2"] .topo-dir{color:#5B6A5E}
+@media (max-width:999px){body[data-l="2"] .abas button[aria-selected=true],body[data-l="2"] .abas button:hover{background:none;box-shadow:none}body[data-l="2"] .abas button[aria-selected=true]{border-color:var(--verde)}}
+body[data-l="2"] .topo .bt{background:#fff;border-color:#A9C096;color:var(--verde-esc)}
+body[data-l="2"] .topo .bt:hover{background:#F7FAF5;border-color:var(--verde)}
+@media (min-width:1000px){body[data-l="2"] .topo{border-right:1px solid #DDE5D6}}
+.sel{display:inline-block;background:var(--verde-esc);color:#fff;border-radius:20px;padding:2px 12px}
+.emp i{background:var(--verde)}
+.emp.filtrado button:not([aria-pressed=true]) i{background:#E1E5DC}
+.emp.filtrado button:not([aria-pressed=true]) strong{color:var(--suave);font-weight:500}
+.emp.filtrado button:not([aria-pressed=true]):hover i{background:#A9C096}
+.com-filtro{border-color:var(--verde)!important;box-shadow:inset 0 0 0 1px var(--verde)}
+.ficha{margin-left:auto;border:0;border-radius:20px;background:var(--verde-esc);color:#fff;padding:9px 16px;font-size:13.5px}
+.ficha:hover{background:#2C4F3A}.ficha span{margin-left:6px}
+.ficha.vazia{background:none;border:1px solid var(--linha);color:var(--suave)}
+.aviso{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 20px;margin-top:14px;padding:6px 24px;border:1px solid #E3D3A8;border-radius:12px;background:#FBF6E9}
 </style>
 </head>
-<body>
+<body data-l="2">
 <div class="pagina">
   <header class="topo">
-    <div class="marca">Atrasos em Entregas</div>
+    <div class="marca">Menu</div>
     <div class="abas" role="tablist" aria-label="Seções do painel">
       <button role="tab" data-aba="resumo" id="t-resumo" aria-controls="resumo">Resumo</button>
       <button role="tab" data-aba="transportadoras" id="t-transportadoras" aria-controls="transportadoras">Transportadoras</button>
@@ -241,13 +317,9 @@ dialog a{color:var(--verde-txt)}
     <div class="topo-dir"><span id="baseInfo"></span><button class="bt contorno" id="abrirAtualizar">Atualizar base</button></div>
   </header>
 
-  <div id="semBase" class="vazio" hidden>
-    <h2>A base ainda não foi carregada</h2>
-    <p>O arquivo dados-atrasos.js precisa estar na mesma pasta deste painel. Clique em "Atualizar base" para gerar um novo a partir das planilhas.</p>
-  </div>
-
-  <section id="resumo" role="tabpanel" aria-labelledby="t-resumo" hidden>
-    <div class="filtros" role="group" aria-label="Filtros do resumo">
+  <main class="miolo">
+    <div class="filtros" role="group" aria-label="Título e filtros de todas as páginas">
+      <div class="titulo">Nível de Serviço de Entregas</div>
       <label>Mês<select class="campo" id="rMes"></select></label>
       <label>Transportadora<select class="campo" id="rTr"></select></label>
       <label>De<input class="campo" type="date" id="rDe" title="Data inicial" aria-label="Data inicial"></label>
@@ -255,19 +327,27 @@ dialog a{color:var(--verde-txt)}
       <button class="link" id="rLimpar">Limpar</button>
       <span id="rErro" role="status"></span>
     </div>
+  <div id="semBase" class="vazio" hidden>
+    <h2>A base ainda não foi carregada</h2>
+    <p>O arquivo dados-atrasos.js precisa estar na mesma pasta deste painel. Clique em "Atualizar base" para gerar um novo a partir das planilhas.</p>
+  </div>
+
+  <section id="resumo" role="tabpanel" aria-labelledby="t-resumo" hidden>
     <div id="rCorpo"></div>
   </section>
   <section id="transportadoras" role="tabpanel" aria-labelledby="t-transportadoras" hidden></section>
   <section id="fila" role="tabpanel" aria-labelledby="t-fila" hidden>
     <div class="faixa" id="fKpi"></div>
+    <div class="aviso" id="fAviso" hidden></div>
     <div class="cx"><div class="cab" style="margin:0 0 6px"><div><h2>Pendências por situação e tempo de atraso</h2><p class="sub">Pedidos com prazo vencido e ainda sem entrega. Clique em um número para filtrar a lista</p></div></div>
     <div class="rol"><table class="tab quadro" id="fQuadro" style="min-width:760px"></table></div></div>
-    <div class="cx"><div class="cab" style="margin:0 0 10px"><h2 id="fSub"></h2><div class="barra"><button class="link" id="fLimpar">Ver todos</button><select class="campo" id="fTr" aria-label="Transportadora"></select><input class="campo" id="fNf" type="search" inputmode="numeric" placeholder="Buscar NF" aria-label="Buscar NF" style="width:150px"><button class="bt contorno" id="fCsv">Exportar CSV</button></div></div>
+    <div class="cx"><div class="cab" style="margin:0 0 10px"><h2 id="fSub"></h2><div class="barra"><button class="link" id="fLimpar">Ver todos</button><input class="campo" id="fNf" type="search" inputmode="numeric" placeholder="Buscar NF" aria-label="Buscar NF" style="width:150px"><button class="bt contorno" id="fCsv">Exportar CSV</button></div></div>
     <div class="rol"><table class="tab" id="fTabela" style="min-width:720px"></table></div>
     <div class="barra" style="margin-top:14px;justify-content:space-between"><span class="suave" id="fConta"></span><button class="bt" id="fMais">Mostrar mais</button></div></div>
     <p class="nota" id="fNota"></p>
   </section>
   <section id="estados" role="tabpanel" aria-labelledby="t-estados" hidden></section>
+  </main>
 </div>
 
 <dialog id="casos" class="larga" aria-labelledby="cTit">
@@ -375,17 +455,17 @@ function montar(){
 }
 
 /* ===== Navegação ===== */
-const E = {aba:'resumo',mes:null,per0:'',de:null,ate:null,rtr:'',ano:null,per:'',ordem:'volume',gf:null,nm:3,uf:{k:'a',d:-1,per:'',todos:false},f:{g:null,x:null,tr:'',nf:'',lim:15},c:{l:[],lim:50,tit:''}};
+const E = {aba:'resumo',mes:null,per0:'',de:null,ate:null,rtr:'',ordem:'volume',gf:null,nm:3,uf:{k:'a',d:-1,todos:false},f:{g:null,x:null,nf:'',lim:15},c:{l:[],lim:50,tit:''}};
 function abrir(aba, semHash){
   E.aba = aba;
   document.querySelectorAll('[data-aba]').forEach(b=>{const s=b.dataset.aba===aba; b.setAttribute('aria-selected',s); b.tabIndex=s?0:-1;});
   ['resumo','transportadoras','estados','fila'].forEach(i=>$(i).hidden = !base || i!==aba);
   if (!semHash) history.replaceState(null,'','#'+aba);
-  if (base) ({resumo:resumo,transportadoras:mapa,fila:fila,estados:estados})[aba]();
+  if (base){ barraFiltros(); ({resumo:resumo,transportadoras:mapa,fila:fila,estados:estados})[aba](); }
 }
 /* Lista de casos: abre sobre a tela ao clicar em um gráfico, célula ou ranking */
 const noPer = (p,per) => !per || p.mes===per || p.mes.slice(0,4)===per;
-const nomePer = per => !per ? 'todo o período' : per.length===4 ? per : mNome(per)+' de '+per.slice(0,4);
+const nomePer = per => !per||per==='todos' ? 'todo o período' : per.length===4 ? per : mNome(per)+' de '+per.slice(0,4);
 function verCasos(f,tit){
   const l=B.ped.filter(p=>p.atraso&&p.mes<=mesDe(B.hoje)&&noPer(p,f.per)&&(f.de==null||(p.a.prev>=f.de&&p.a.prev<=f.ate))&&(f.tr==null||p.tr===f.tr)&&(f.uf==null||p.uf===f.uf)&&(!f.fx||(p.dias>=f.fx[1]&&p.dias<=f.fx[2]))).sort((a,b)=>b.dias-a.dias||a.nf.localeCompare(b.nf));
   E.c={l,lim:50,tit}; casos(); $('casos').showModal(); $('casos').scrollTop=0;
@@ -417,7 +497,7 @@ function frase(a,t){
 }
 const offDe = (a,m,d) => Date.UTC(a,m-1,d)/864e5-20089;
 const iso = o => dt(o).toISOString().slice(0,10);
-const limites = k => k.length===4 ? [offDe(+k,1,1),offDe(+k,12,31)] : [offDe(+k.slice(0,4),+k.slice(5),1),offDe(+k.slice(0,4),+k.slice(5)+1,1)-1];
+const limites = k => k==='todos' ? [Math.min(...B.ped.map(p=>p.a.prev)),Math.max(B.hoje,...B.ped.filter(p=>p.mes<=mesDe(B.hoje)).map(p=>p.a.prev))] : k.length===4 ? [offDe(+k,1,1),offDe(+k,12,31)] : [offDe(+k.slice(0,4),+k.slice(5),1),offDe(+k.slice(0,4),+k.slice(5)+1,1)-1];
 /* E.per0 = mês ou ano escolhido; vazio quando as datas são personalizadas */
 function escolher(k){ E.per0=k; E.mes=k.length===7?k:null; [E.de,E.ate]=limites(k); $('rErro').textContent=''; }
 /* quebra o título em duas linhas equilibradas, sem começar a segunda por número */
@@ -426,12 +506,20 @@ function duasLinhas(t){
   for(let i=1;i<w.length;i++){const a=w.slice(0,i).join(' '),b=w.slice(i).join(' '),c=Math.max(a.length,b.length)+(/^\d/.test(b)?6:0)+(/ (a|de|com|cada|dos)$/i.test(a)?6:0);if(!m||c<m.c)m={c,a,b};}
   return m?esc(m.a)+'<br> '+esc(m.b):esc(t);
 }
-function resumo(){
+/* o filtro vale para todas as páginas */
+const noFiltro = p => p.a.prev>=E.de&&p.a.prev<=E.ate&&(!E.rtr||p.tr===E.rtr);
+const fil = () => ({de:E.de,ate:E.ate,tr:E.rtr||null});
+const rotulo = () => E.per0?nomePer(E.per0):fData(E.de).slice(0,5)+' a '+fData(E.ate);
+function barraFiltros(){
   if(E.de==null) escolher(B.meses[B.meses.length-1]);
-  $('rMes').innerHTML=(E.per0?'':'<option value="" selected>Período personalizado</option>')+B.anos.slice().reverse().map(a=>B.meses.filter(m=>m.startsWith(a)).reverse().map(m=>'<option value="'+m+'"'+(m===E.per0?' selected':'')+'>'+cap(mNome(m))+' de '+a+'</option>').join('')+'<option value="'+a+'"'+(a===E.per0?' selected':'')+'>Ano de '+a+'</option>').join('');
+  const op=(v,t)=>'<option value="'+v+'"'+(v===E.per0?' selected':'')+'>'+t+'</option>';
+  $('rMes').innerHTML=(E.per0?'':'<option value="" selected>Período personalizado</option>')+B.anos.slice().reverse().map(a=>B.meses.filter(m=>m.startsWith(a)).reverse().map(m=>op(m,cap(mNome(m))+' de '+a)).join('')+op(a,'Ano de '+a)).join('')+op('todos','Todo o período');
   $('rTr').innerHTML='<option value="">Todas</option>'+[...agrupa(B.ped,p=>p.tr)].sort((a,b)=>b[1].length-a[1].length).map(([k])=>'<option value="'+esc(k)+'"'+(k===E.rtr?' selected':'')+'>'+esc(k||'Não informada')+'</option>').join('');
   $('rLimpar').hidden=!E.rtr&&E.per0===B.meses[B.meses.length-1];
   $('rDe').value=iso(E.de); $('rAte').value=iso(E.ate);
+}
+const atualizar = () => abrir(E.aba,true);
+function resumo(){
   const base0=B.ped.filter(p=>p.mes<=mesDe(B.hoje)&&(!E.rtr||p.tr===E.rtr)), no=(a,b)=>base0.filter(p=>p.a.prev>=a&&p.a.prev<=b);
   const P=no(E.de,E.ate), A=P.filter(p=>p.atraso);
   if(!P.length){$('rCorpo').innerHTML='<p class="vazio">Nenhum pedido com entrega prevista nesse período. Ajuste as datas ou a transportadora.</p>';return;}
@@ -444,9 +532,9 @@ function resumo(){
   const ult=mesDe(Math.min(E.ate,B.hoje)), k=B.meses.indexOf(ult);
   const com=agrupa(base0,p=>p.mes), jan=(k<0||B.meses.length-k<=12?B.meses.slice(-12):B.meses.slice(Math.max(0,k-11),k+1)).filter(m=>com.has(m));
   X.med=jan.flatMap(m=>com.get(m));
-  const c5=o=>fData(o).slice(0,5), quando=E.mes?'Em '+mNome(E.mes):E.per0?'Em '+E.per0:E.de===E.ate?'Em '+c5(E.de):'De '+c5(E.de)+' a '+c5(E.ate);
+  const c5=o=>fData(o).slice(0,5), quando=E.mes?'Em '+mNome(E.mes):E.per0==='todos'?'Em todo o período':E.per0?'Em '+E.per0:E.de===E.ate?'Em '+c5(E.de):'De '+c5(E.de)+' a '+c5(E.ate);
   const parcial=E.ate>B.hoje, tr=[...agrupa(A,p=>p.tr)].map(([k,l])=>({k,n:l.length})).sort((x,y)=>y.n-x.n);
-  let txt=(A.length?(A.length===1?'É 1':'São '+n0(A.length))+' de ':'Foram ')+n0(P.length)+(P.length===1?' pedido':' pedidos')+' com entrega prevista '+(parcial?'até '+c5(B.hoje):E.per0?'no '+(E.mes?'mês':'ano'):'no período')+'.';
+  let txt=(A.length?(A.length===1?'É 1':'São '+n0(A.length))+' de ':'Foram ')+n0(P.length)+(P.length===1?' pedido':' pedidos')+' com entrega prevista '+(parcial?'até '+c5(B.hoje):E.per0?'no '+(E.mes?'mês':E.per0==='todos'?'período':'ano'):'no período')+'.';
   if(Q.length)txt+=' '+cap(em)+', a taxa foi de '+pct(X.qA.length,Q.length)+'.';
   if(tr[0]&&!E.rtr)txt+=' '+(tr[0].k||'Sem transportadora')+' concentra '+n0(tr[0].n)+' dos casos.';
   const f=frase(A.length,P.length);
@@ -455,21 +543,21 @@ function resumo(){
     '<div class="dois meses">'+barrasMes(jan,com)+taxaTr(c5)+'</div>'+v.resto;
   document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{abrir(b.dataset.ir);scrollTo(0,0);});
 }
-$('rMes').onchange=e=>{if(e.target.value){escolher(e.target.value);resumo();}};
-$('rTr').onchange=e=>{E.rtr=e.target.value;resumo();};
-$('rLimpar').onclick=()=>{E.rtr='';escolher(B.meses[B.meses.length-1]);resumo();};
+$('rMes').onchange=e=>{if(e.target.value){escolher(e.target.value);atualizar();}};
+$('rTr').onchange=e=>{E.rtr=e.target.value;atualizar();};
+$('rLimpar').onclick=()=>{E.rtr='';escolher(B.meses[B.meses.length-1]);atualizar();};
 ['rDe','rAte'].forEach(id=>$(id).addEventListener('change',()=>{
   const a=$('rDe').value,b=$('rAte').value; if(!a||!b||a<'2020'||b<'2020')return;       // data ainda sendo digitada
   const de=Date.parse(a)/864e5-20089,ate=Date.parse(b)/864e5-20089;
   if(de>ate){$('rErro').textContent='A data inicial precisa ser anterior à final.';return;}
   $('rErro').textContent='';E.de=de;E.ate=ate;
-  E.per0=[...B.meses,...B.anos].find(k=>{const l=limites(k);return l[0]===de&&l[1]===ate;})||'';E.mes=E.per0.length===7?E.per0:null;resumo();
+  E.per0=[...B.meses,...B.anos,'todos'].find(k=>{const l=limites(k);return l[0]===de&&l[1]===ate;})||'';E.mes=E.per0.length===7?E.per0:null;atualizar();
 }));
 $('resumo').addEventListener('click',e=>{
   const g=e.target.closest('[data-m]'), b=e.target.closest('.ir'), t=e.target.closest('[data-ft]');
-  if (t){E.rtr=E.rtr===t.dataset.ft?'':t.dataset.ft;resumo();document.querySelector('[data-ft="'+CSS.escape(t.dataset.ft)+'"]')?.focus({preventScroll:true});return;}
-  if (g){escolher(g.dataset.m);resumo();document.querySelector('[data-m="'+E.mes+'"]')?.focus({preventScroll:true});}
-  else if (b) { const t=b.dataset.tr!=null, rot=E.per0?nomePer(E.per0):fData(E.de).slice(0,5)+' a '+fData(E.ate).slice(0,5); verCasos({de:E.de,ate:E.ate,tr:t?b.dataset.tr:E.rtr||null,...(t?{}:{uf:b.dataset.uf})},(t?b.dataset.tr:nomeUf(b.dataset.uf)+(E.rtr?', '+E.rtr:''))+', '+rot); }
+  if (t){E.rtr=E.rtr===t.dataset.ft?'':t.dataset.ft;atualizar();document.querySelector('[data-ft="'+CSS.escape(t.dataset.ft)+'"]')?.focus({preventScroll:true});return;}
+  if (g){escolher(g.dataset.m);atualizar();document.querySelector('[data-m="'+E.mes+'"]')?.focus({preventScroll:true});}
+  else if (b) { const t=b.dataset.tr!=null, rot=rotulo(); verCasos({de:E.de,ate:E.ate,tr:t?b.dataset.tr:E.rtr||null,...(t?{}:{uf:b.dataset.uf})},(t?b.dataset.tr:nomeUf(b.dataset.uf)+(E.rtr?', '+E.rtr:''))+', '+rot); }
 });
 /* Visão geral do mês: composição, leitura, semanas, transportadoras e estados */
 const pp = v => (v>0?'+':v<0?'−':'')+d1(Math.abs(v))+' p.p.';
@@ -504,64 +592,60 @@ function visao(X,parcial,c5){
     '<footer class="rodape">'+(pts.length?'<p><strong>Principais pontos.</strong> '+pts.map(p=>esc(p[1])).join(' ')+'</p>':'')+'<p>As datas se referem à previsão original de entrega ao cliente. Pedidos sem entrega e com prazo a vencer ficam fora da conta.'+(cedo?' O total inclui '+n0(cedo)+(cedo===1?' pedido já entregue':' pedidos já entregues')+' antes do prazo, com previsão depois de '+c5(B.hoje)+'.':'')+(ant?' Variação em pontos percentuais '+frente+', para quem teve '+MIN_CELULA+' pedidos ou mais nos dois períodos.':'')+'</p></footer>'};
 }
 function barrasMes(ms,com){
-  const D=ms.map(m=>{const l=com.get(m),a=l.filter(p=>p.atraso),c=t=>a.filter(p=>tipoP(p)===t).length;return {m,t:l.length,a:a.length,e:c(ROT.atrasado),s:c(ROT.aberto),d:c(ROT.atendimento)};}), mx=Math.max(...D.map(d=>d.a),1), H=300;
-  const no=m=>E.per0?m===E.per0:limites(m)[1]>=E.de&&limites(m)[0]<=E.ate, b=(v,c)=>v?'<i style="height:'+(H*v/mx).toFixed(1)+'px;background:'+c+'"></i>':'';
+  const D=ms.map(m=>{const l=com.get(m),a=l.filter(p=>p.atraso),c=t=>a.filter(p=>tipoP(p)===t).length;return {m,t:l.length,a:a.length,e:c(ROT.atrasado),s:c(ROT.aberto),d:c(ROT.atendimento)};}), mx=Math.max(...D.map(d=>d.a),1), H=document.body.dataset.l==='3'?270:215;
+  const no=m=>E.mes?m===E.mes:limites(m)[1]>=E.de&&limites(m)[0]<=E.ate, b=(v,c)=>v?'<i style="height:'+(H*v/mx).toFixed(1)+'px;background:'+c+'"></i>':'';
   return '<section><div class="cab" style="margin:0"><div><h2>Pedidos atrasados por mês</h2><p class="sub">Taxa de atraso e quantidade de pedidos. Clique em um mês para selecionar</p></div><div class="leg" style="margin:0 0 0 auto"><span><i style="background:#DFC58A"></i>Entregue com atraso</span><span><i style="background:#6A6D62"></i>Sem entrega</span><span><i style="background:#979699"></i>Atraso no atendimento</span></div></div><div class="rol"><div class="bm">'+
     D.map(d=>'<button data-m="'+d.m+'" aria-pressed="'+no(d.m)+'" title="'+cap(mNome(d.m))+': '+n0(d.a)+' de '+n0(d.t)+' pedidos"><strong>'+pct(d.a,d.t)+'</strong><span>'+n0(d.a)+'</span>'+b(d.d,'#979699')+b(d.s,'#6A6D62')+b(d.e,'#DFC58A')+'<em>'+cap(mNome(d.m).slice(0,3))+(B.anos.length>1?'/'+d.m.slice(2,4):'')+'</em></button>').join('')+'</div></div></section>';
 }
 /* acompanha o mês ou as datas selecionadas */
 function taxaTr(c5){
   const L=[...agrupa(B.ped.filter(p=>p.mes<=mesDe(B.hoje)&&p.a.prev>=E.de&&p.a.prev<=E.ate),p=>p.tr)].map(([k,l])=>({k,t:l.length,a:l.filter(p=>p.atraso).length})).filter(x=>x.t>=MIN_CELULA).sort((x,y)=>y.a/y.t-x.a/x.t), mx=L.length?Math.max(L[0].a/L[0].t,.001)*1.1:1;
-  const rot=E.per0?(E.mes?cap(nomePer(E.per0)):'Ano de '+E.per0):c5(E.de)+' a '+c5(E.ate);
+  const rot=E.per0?(E.mes?cap(nomePer(E.per0)):E.per0==='todos'?'Todo o período':'Ano de '+E.per0):c5(E.de)+' a '+c5(E.ate);
   return '<section><h2>Taxa por transportadora</h2><p class="sub">'+rot+', com '+MIN_CELULA+' pedidos ou mais</p><div class="tx">'+(L.length?'':'<p class="suave">Nenhuma transportadora atingiu esse volume no período.</p>')+L.map(x=>'<button data-ft="'+esc(x.k)+'" aria-pressed="'+(E.rtr===x.k)+'" title="Filtrar o resumo por '+esc(x.k||'não informada')+'"><span>'+esc(x.k||'Não informada')+'<span><strong>'+pct(x.a,x.t)+'</strong> '+n0(x.a)+' de '+n0(x.t)+'</span></span><i><b style="width:'+(100*x.a/x.t/mx).toFixed(1)+'%"></b></i></button>').join('')+'</div></section>';
 }
 
 /* ===== Transportadoras ===== */
-function selPer(id,atual,anos){
-  return '<select class="campo" id="'+id+'" aria-label="Período">'+(anos.length>1?'<option value="">Todo o período</option>':'')+anos.slice().reverse().map(a=>'<option value="'+a+'"'+(atual===a?' selected':'')+'>Ano de '+a+'</option>'+B.meses.filter(m=>m.startsWith(a)).reverse().map(k=>'<option value="'+k+'"'+(atual===k?' selected':'')+'>'+cap(mNome(k))+' de '+a+'</option>').join('')).join('')+'</select>';
-}
 function mapa(){
-  const lim=mesDe(B.hoje), P=B.ped.filter(p=>p.mes<=lim&&noPer(p,E.per)), A=P.filter(p=>p.atraso), ano=(E.per||E.ano).slice(0,4);
-  const ms=Array.from({length:12},(_,i)=>ano+'-'+p2(i+1)), Y=B.ped.filter(p=>p.mes.startsWith(ano)&&p.mes<=lim);
+  const lim=mesDe(B.hoje), P=B.ped.filter(p=>p.mes<=lim&&noFiltro(p)), A=P.filter(p=>p.atraso), ano=mesDe(Math.min(E.ate,B.hoje)).slice(0,4);
+  const ms=Array.from({length:12},(_,i)=>ano+'-'+p2(i+1)), Y=B.ped.filter(p=>p.mes.startsWith(ano)&&p.mes<=lim&&(!E.rtr||p.tr===E.rtr));
   const conta=l=>[l.filter(p=>p.atraso).length,l.length];
   const L=[...agrupa(Y,p=>p.tr)].map(([k,l])=>{const [a,t]=conta(l),g=agrupa(l,p=>p.mes);return {k,a,t,m:ms.map(m=>conta(g.get(m)||[]))};}).sort((x,y)=>E.ordem==='taxa'?y.a/y.t-x.a/x.t:y.a-x.a);
   const fr=(a,t)=>'<small>'+n0(a)+'/'+n0(t)+'</small>';
   const cel=([a,t],k,m)=>{ if(!t) return '<td class="c0"></td>'; const p=Math.round(100*a/t), c=t<MIN_CELULA?'c0':p>30?'c4':p>20?'c3':p>10?'c2':'c1'; return '<td class="cel '+c+'">'+(a?'<button data-k="'+esc(k)+'" data-mm="'+m+'" title="Ver casos">'+p+'%'+fr(a,t)+'</button>':p+'%'+fr(a,t))+'</td>'; };
   const gm=agrupa(Y,p=>p.mes), [ya,yt]=conta(Y), pend=P.filter(p=>p.pend).length;
   $('transportadoras').innerHTML =
-    '<div class="faixa" style="align-items:center"><div><span class="num alerta">'+pct(A.length,P.length)+'</span>de atraso</div><div><span class="num">'+n0(A.length)+'</span>de '+n0(P.length)+' pedidos</div><div><span class="num">'+n0(pend)+'</span>a resolver</div><div><span class="num">'+(A.length?d1(soma(A,p=>p.dias)/A.length):'0')+'</span>dias em média</div><div style="margin-left:auto">'+selPer('tPer',E.per,B.anos)+'</div></div>'+
-    '<div class="cx"><div class="cab" style="margin:0 0 14px"><div><h2>Mapa de atraso por transportadora</h2><p class="sub">Taxa de atraso e, abaixo, pedidos atrasados sobre o total com previsão no mês. Clique em uma célula para ver os casos</p></div><div class="barra"><span class="suave">Ordenar por</span><button class="bt" data-o="volume" aria-pressed="'+(E.ordem!=='taxa')+'">Pedidos atrasados</button><button class="bt" data-o="taxa" aria-pressed="'+(E.ordem==='taxa')+'">Taxa no ano</button></div></div>'+
-    '<div class="rol"><table class="mapa"><thead><tr><th style="width:12%"></th>'+ms.map(m=>'<th scope="col">'+cap(mNome(m).slice(0,3))+'</th>').join('')+'<th scope="col" style="width:9%"><strong>'+ano+'</strong></th></tr></thead><tbody>'+
+    '<div class="faixa" style="align-items:center"><div><span class="num alerta">'+pct(A.length,P.length)+'</span>de atraso</div><div><span class="num">'+n0(A.length)+'</span>de '+n0(P.length)+' pedidos</div><div><span class="num">'+n0(pend)+'</span>a resolver</div><div><span class="num">'+(A.length?d1(soma(A,p=>p.dias)/A.length):'0')+'</span>dias em média</div><div style="margin-left:auto">'+(E.per0&&E.per0.length===4?'Ano de ':'')+cap(rotulo())+'</div></div>'+
+    '<div class="cx"><div class="cab" style="margin:0 0 14px"><div><h2>Mapa de atraso por transportadora</h2><p class="sub">Taxa e pedidos atrasados sobre o total. Ano todo, com o período filtrado em destaque. Clique para ver os casos</p></div><div class="barra"><span class="suave">Ordenar por</span><button class="bt" data-o="volume" aria-pressed="'+(E.ordem!=='taxa')+'">Pedidos atrasados</button><button class="bt" data-o="taxa" aria-pressed="'+(E.ordem==='taxa')+'">Taxa no ano</button></div></div>'+
+    '<div class="rol"><table class="mapa"><thead><tr><th style="width:12%"></th>'+ms.map(m=>'<th scope="col">'+(limites(m)[1]>=E.de&&limites(m)[0]<=E.ate&&E.per0!==ano&&E.per0!=='todos'?'<span class="sel">'+cap(mNome(m).slice(0,3))+'</span>':cap(mNome(m).slice(0,3)))+'</th>').join('')+'<th scope="col" style="width:9%"><strong>'+ano+'</strong></th></tr></thead><tbody>'+
     L.map(l=>'<tr><th scope="row">'+esc(l.k||'Não informada')+'</th>'+l.m.map((c,i)=>cel(c,l.k,ms[i])).join('')+'<td class="tt"><strong>'+pct(l.a,l.t)+'</strong>'+fr(l.a,l.t)+'</td></tr>').join('')+
     '</tbody><tfoot><tr><th scope="row">Total</th>'+ms.map(m=>{const [a,t]=conta(gm.get(m)||[]);return '<td>'+(t?pct(a,t)+fr(a,t):'–')+'</td>';}).join('')+'<td>'+pct(ya,yt)+fr(ya,yt)+'</td></tr></tfoot></table></div>'+
     '<div class="leg"><span><i class="c1"></i>até 10%</span><span><i class="c2"></i>11% a 20%</span><span><i class="c3"></i>21% a 30%</span><span><i class="c4"></i>acima de 30%</span><span><i class="c0"></i>menos de '+MIN_CELULA+' pedidos no mês</span></div></div>'+
     '<div class="dois graf" id="tGraf"></div><div class="cx" id="tMeses"></div>';
   graficosTr(P,A); tabelaMeses();
-  $('tPer').onchange=e=>{E.per=e.target.value;if(E.per)E.ano=E.per.slice(0,4);E.gf=null;mapa();$('tPer').focus();};
 }
 /* Dias de atraso à esquerda; à direita, sempre a quantidade de pedidos por transportadora na faixa escolhida */
 let GR=null;
 function graficosTr(P,A){
   if(P) GR={A}; else ({A}=GR);
-  const F=FAIXAS.map((_,i)=>A.filter(p=>fxDe(p)===i)), mf=Math.max(...F.map(l=>l.length),1), H=270, sel=E.gf==null?A:F[E.gf], nome=E.gf==null?'Todos os atrasos':FAIXAS[E.gf][0]+' de atraso';
+  const F=FAIXAS.map((_,i)=>A.filter(p=>fxDe(p)===i)), mf=Math.max(...F.map(l=>l.length),1), H=270, sel=E.gf==null?A:F[E.gf], fx=E.gf==null?'':FAIXAS[E.gf][0].toLowerCase();
   const L=[...agrupa(sel,p=>p.tr)].map(([k,l])=>({k,n:l.length})).sort((x,y)=>y.n-x.n), mx=L.length?L[0].n:1;
-  $('tGraf').innerHTML='<section><h2>Dias de atraso</h2><p class="sub">Clique em uma faixa para ver as transportadoras ao lado</p><div class="emp">'+
+  $('tGraf').innerHTML='<section><h2>Dias de atraso</h2><p class="sub">'+(E.gf==null?'Clique em uma barra para filtrar o quadro ao lado':'Clique de novo na barra para tirar o filtro')+'</p><div class="emp'+(E.gf==null?'':' filtrado')+'">'+
     FAIXAS.map((f,i)=>'<button data-gf="'+i+'" aria-pressed="'+(E.gf===i)+'"><strong>'+n0(F[i].length)+'</strong><span>'+pct(F[i].length,A.length)+'</span><i style="height:'+Math.max(H*F[i].length/mf,3).toFixed(1)+'px"></i><em>'+f[0].replace('Mais de 30 dias','30+ dias')+'</em></button>').join('')+'</div></section>'+
-    '<section><div class="cab" style="margin:0"><div><h2>Quem atrasou</h2><p class="sub"><strong>'+nome+'</strong>: '+n0(sel.length)+' pedidos</p></div>'+(E.gf!=null?'<button class="link" data-lf style="margin-left:auto">Ver todos</button>':'')+'</div><div class="rk">'+
+    '<section class="'+(fx?'com-filtro':'')+'"><div class="cab" style="margin:0"><div><h2>Quem atrasou'+(fx?' '+fx:'')+'</h2><p class="sub">'+n0(sel.length)+(sel.length===1?' pedido':' pedidos')+(fx?' de '+n0(A.length)+' atrasados':', somando todas as faixas de dias')+'</p></div>'+(fx?'<button class="ficha" data-lf aria-label="Tirar o filtro de '+fx+'">Filtro: '+fx+' <span aria-hidden="true">✕</span></button>':'<span class="ficha vazia">Sem filtro de dias</span>')+'</div><div class="rk">'+
     L.map(x=>'<button data-rk="'+esc(x.k)+'" title="Ver os pedidos"><span>'+esc(x.k||'Não informada')+'</span><i><b style="width:'+(100*x.n/mx).toFixed(1)+'%"></b></i><span><strong>'+n0(x.n)+'</strong> <span class="suave">'+pct(x.n,sel.length)+'</span></span></button>').join('')+'</div></section>';
 }
 /* Tabela dos últimos meses */
 function tabelaMeses(){
-  const q=E.nm||3, ms=B.meses.slice(-q), D=B.ped.filter(p=>ms.includes(p.mes)), G=[...agrupa(D,p=>p.tr)].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR'));
+  const q=E.nm||3, k=B.meses.indexOf(mesDe(Math.min(E.ate,B.hoje))), fimM=k<0?B.meses.length:k+1, ms=B.meses.slice(Math.max(0,fimM-q),fimM), D=B.ped.filter(p=>ms.includes(p.mes)&&(!E.rtr||p.tr===E.rtr)), G=[...agrupa(D,p=>p.tr)].sort((a,b)=>String(a[0]).localeCompare(String(b[0]),'pt-BR'));
   const cel=l=>{if(!l.length)return '<span class="suave">–</span>';const a=l.filter(p=>p.atraso).length,v=100*a/l.length;return n0(a)+'/'+n0(l.length)+' <b class="'+(v>=20?'p-hi':v>=8?'p-md':'p-lo')+'">('+d1(v)+'%)</b>';};
   const lin=(n,l)=>'<th scope="row">'+esc(n)+'</th>'+ms.map(m=>'<td>'+cel(l.filter(p=>p.mes===m))+'</td>').join('')+'<td>'+cel(l)+'</td>';
-  $('tMeses').innerHTML='<div class="cab" style="margin:0 0 14px"><div><h2>Casos atrasados por mês e transportadora</h2><p class="sub">Pedidos atrasados sobre o total com previsão no mês, e a taxa de atraso</p></div><div class="barra" role="group" aria-label="Meses na tabela">'+[3,6,12].map(k=>'<button class="bt" data-nm="'+k+'" aria-pressed="'+(q===k)+'">'+k+' meses</button>').join('')+'</div></div><div class="rol"><table class="mt" style="min-width:'+(220+130*(ms.length+1))+'px"><thead><tr><th scope="col">Transportadora</th>'+ms.map(m=>'<th scope="col">'+cap(mNome(m).slice(0,3))+'/'+m.slice(2,4)+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+G.map(([k,l])=>'<tr>'+lin(k||'Não informada',l)+'</tr>').join('')+'</tbody><tfoot><tr>'+lin('Total geral',D)+'</tr></tfoot></table></div>';
+  $('tMeses').innerHTML='<div class="cab" style="margin:0 0 14px"><div><h2>Casos atrasados por mês e transportadora</h2><p class="sub">Pedidos atrasados sobre o total e taxa de atraso, nos meses até o fim do período filtrado</p></div><div class="barra" role="group" aria-label="Meses na tabela">'+[3,6,12].map(k=>'<button class="bt" data-nm="'+k+'" aria-pressed="'+(q===k)+'">'+k+' meses</button>').join('')+'</div></div><div class="rol"><table class="mt" style="min-width:'+(220+130*(ms.length+1))+'px"><thead><tr><th scope="col">Transportadora</th>'+ms.map(m=>'<th scope="col">'+cap(mNome(m).slice(0,3))+'/'+m.slice(2,4)+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+G.map(([k,l])=>'<tr>'+lin(k||'Não informada',l)+'</tr>').join('')+'</tbody><tfoot><tr>'+lin('Total geral',D)+'</tr></tfoot></table></div>';
 }
 $('transportadoras').addEventListener('click',e=>{
   const b=e.target.closest('button'), D=b?b.dataset:{}, foco=q=>{const n=document.querySelector(q);if(n)n.focus({preventScroll:true});};
   if(D.nm){E.nm=+D.nm;tabelaMeses();return foco('[data-nm="'+D.nm+'"]');}
   if(D.gf!=null){E.gf=E.gf===+D.gf?null:+D.gf;graficosTr();return foco('[data-gf="'+D.gf+'"]');}
-  if(D.rk!=null)return verCasos({per:E.per,tr:D.rk,fx:E.gf!=null?FAIXAS[E.gf]:null},[D.rk||'Não informada',E.gf!=null?FAIXAS[E.gf][0].toLowerCase():'',nomePer(E.per)].filter(Boolean).join(', '));
+  if(D.rk!=null)return verCasos({...fil(),tr:D.rk,fx:E.gf!=null?FAIXAS[E.gf]:null},[D.rk||'Não informada',E.gf!=null?FAIXAS[E.gf][0].toLowerCase():'',rotulo()].filter(Boolean).join(', '));
   if(D.lf!=null){E.gf=null;return graficosTr();}
   const o=e.target.closest('[data-o]'), c=e.target.closest('[data-mm]');
   if (o){E.ordem=o.dataset.o;mapa();document.querySelector('[data-o='+E.ordem+']').focus({preventScroll:true});}
@@ -584,28 +668,28 @@ const CURTO = [[/retornada para o CD/i,'Voltou para o CD'],[/sendo devolvido/i,'
 const oQue = x => { const c=CURTO.find(c=>c[0].test(x.msg)); return c?c[1]:x.msg||(x.st==='Despachado'?'Despachado, sem movimentação':x.st); };
 const sitDe = p => { const t=p.c.msg||p.c.st; return SIT.findIndex(g=>g[1].test(t)); };
 const fxDe = p => FAIXAS.findIndex(f=>p.dias>=f[1]&&p.dias<=f[2]);
-const filaAtual = () => B.ped.filter(p=>p.pend&&(E.f.g==null||sitDe(p)===E.f.g)&&(E.f.x==null||fxDe(p)===E.f.x)&&(!E.f.tr||p.c.tr===E.f.tr)&&(!E.f.nf||p.nf.includes(E.f.nf))).sort((a,b)=>b.dias-a.dias||a.nf.localeCompare(b.nf));
+const filaAtual = () => B.ped.filter(p=>p.pend&&(E.f.nf||noFiltro(p))&&(E.f.g==null||sitDe(p)===E.f.g)&&(E.f.x==null||fxDe(p)===E.f.x)&&(!E.f.nf||p.nf.includes(E.f.nf))).sort((a,b)=>b.dias-a.dias||a.nf.localeCompare(b.nf));
 function fila(){
-  const f=E.f, T=B.ped.filter(p=>p.pend), L=filaAtual(), lt=[...agrupa(T,p=>p.c.tr)].sort((a,b)=>b[1].length-a[1].length);
+  const f=E.f, tudo=B.ped.filter(p=>p.pend).length, T=B.ped.filter(p=>p.pend&&noFiltro(p)), L=filaAtual(), lt=[...agrupa(T,p=>p.tr)].sort((a,b)=>b[1].length-a[1].length);
   $('fKpi').innerHTML='<div><span class="num alerta">'+n0(T.length)+'</span>pedidos pendentes de entrega</div>'+(T.length?'<div><span class="num">'+n0(T.filter(p=>p.dias>7).length)+'</span>há mais de uma semana</div><div><span class="num">'+d1(soma(T,p=>p.dias)/T.length)+'</span>dias de atraso em média</div><div><span class="num">'+Math.round(100*lt[0][1].length/T.length)+'%</span>com '+esc(lt[0][0]||'transportadora não informada')+'</div>':'');
   const cel=(l,g,x,forte)=>'<td class="d">'+(l.length?'<button data-g="'+(g??'')+'" data-x="'+(x??'')+'" aria-pressed="'+((g!=null||x!=null)&&f.g===g&&f.x===x)+'">'+(forte?'<strong>'+n0(l.length)+'</strong>':n0(l.length))+'</button>':'<span class="suave zero">–</span>')+'</td>';
   $('fQuadro').innerHTML='<thead><tr><th scope="col" style="padding:12px 0">Situação atual</th>'+FAIXAS.map(x=>'<th scope="col" class="d" style="padding:12px 0">'+x[0]+'</th>').join('')+'<th scope="col" class="d" style="padding:12px 0">Total</th></tr></thead><tbody>'+
     SIT.map((g,i)=>{const l=T.filter(p=>sitDe(p)===i);return l.length?'<tr><th scope="row">'+g[0]+'</th>'+FAIXAS.map((_,x)=>cel(l.filter(p=>fxDe(p)===x),i,x)).join('')+cel(l,i,null,1)+'</tr>':'';}).join('')+
     '</tbody><tfoot><tr><th scope="row"><strong>Total</strong></th>'+FAIXAS.map((_,x)=>cel(T.filter(p=>fxDe(p)===x),null,x,1)).join('')+cel(T,null,null,1)+'</tr></tfoot>';
   $('fSub').textContent=(f.g==null?'Todos os pedidos pendentes':SIT[f.g][0])+(f.x==null?'':', '+FAIXAS[f.x][0].toLowerCase());
-  $('fLimpar').hidden=f.g==null&&f.x==null&&!f.tr&&!f.nf;
-  $('fTr').innerHTML='<option value="">Todas as transportadoras</option>'+lt.map(([k])=>'<option value="'+esc(k)+'"'+(k===f.tr?' selected':'')+'>'+esc(k||'Não informada')+'</option>').join('');
+  $('fLimpar').hidden=f.g==null&&f.x==null&&!f.nf;
   if ($('fNf').value!==f.nf) $('fNf').value=f.nf;
   $('fTabela').innerHTML='<thead><tr>'+['Atraso','NF','Destino','Transportadora','Previsão de entrega','Situação atual'].map(h=>'<th scope="col" style="padding:12px 14px 12px 0">'+h+'</th>').join('')+'</tr></thead><tbody>'+
-    L.slice(0,f.lim).map(p=>{const q=oQue(p.c),g=SIT[sitDe(p)][0];return '<tr><td class="dias">'+nDias(p.dias)+'</td><td>'+nfTxt(p)+'</td><td>'+esc(cidade(p.c.cid))+', '+esc(p.c.uf)+'</td><td>'+esc(p.c.tr)+'</td><td>'+fCurta(p.prev)+'</td><td title="'+esc(p.c.msg||p.c.st)+'">'+g+'<span class="menor">'+esc(q)+'</span></td></tr>';}).join('')+'</tbody>';
+    L.slice(0,f.lim).map(p=>{const q=oQue(p.c),g=SIT[sitDe(p)][0];return '<tr><td class="dias">'+nDias(p.dias)+'</td><td>'+nfTxt(p)+'</td><td>'+esc(cidade(p.c.cid))+', '+esc(p.c.uf)+'</td><td>'+esc(p.c.tr)+(p.c.tr!==p.tr?'<span class="menor">atraso com '+esc(p.tr)+'</span>':'')+'</td><td>'+fCurta(p.prev)+'</td><td title="'+esc(p.c.msg||p.c.st)+'">'+g+'<span class="menor">'+esc(q)+'</span></td></tr>';}).join('')+'</tbody>';
   $('fConta').textContent=L.length?'Mostrando '+n0(Math.min(f.lim,L.length))+' de '+n0(L.length):'Nenhum pedido encontrado.';
   $('fMais').hidden=L.length<=f.lim; $('fCsv').disabled=!L.length;
+  $('fAviso').innerHTML=tudo>T.length?'<span><strong>'+n0(tudo-T.length)+(tudo-T.length===1?' pedido pendente está':' pedidos pendentes estão')+' fora deste filtro.</strong> Período: '+rotulo()+(E.rtr?', '+esc(E.rtr):'')+'</span><button class="link" id="fTudo">Ver todos os '+n0(tudo)+'</button>':'';$('fAviso').hidden=tudo===T.length;
+  if($('fTudo'))$('fTudo').onclick=()=>{E.rtr='';escolher('todos');atualizar();};
   $('fNota').textContent='Situação atual: resumo da última mensagem da transportadora registrada na Intelipost. Passe o mouse para ler o texto original. Não entram na fila os '+n0(B.ped.filter(p=>p.enc).length)+' pedidos cancelados ou devolvidos, nem os que já chegaram ao cliente por reenvio.';
 }
 $('fQuadro').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;const v=k=>b.dataset[k]===''?null:+b.dataset[k];const g=v('g'),x=v('x'),igual=E.f.g===g&&E.f.x===x;E.f={...E.f,g:igual?null:g,x:igual?null:x,nf:'',lim:15};fila();document.querySelector('#fQuadro [data-g="'+b.dataset.g+'"][data-x="'+b.dataset.x+'"]').focus({preventScroll:true});});
-$('fLimpar').onclick=()=>{E.f={g:null,x:null,tr:'',nf:'',lim:15};fila();};
-$('fTr').addEventListener('change',e=>{E.f.tr=e.target.value;E.f.lim=15;fila();});
-$('fNf').addEventListener('input',e=>{E.f={g:null,x:null,tr:'',nf:e.target.value.trim(),lim:15};fila();});
+$('fLimpar').onclick=()=>{E.f={g:null,x:null,nf:'',lim:15};fila();};
+$('fNf').addEventListener('input',e=>{E.f={g:null,x:null,nf:e.target.value.trim(),lim:15};fila();});
 $('fMais').onclick=()=>{E.f.lim+=50;fila();};
 $('fCsv').onclick=()=>csv(filaAtual(),'fila-de-acao',p=>p.c);
 function csv(lista,nome,qual){
@@ -619,21 +703,20 @@ function salvar(txt,nome,tipo){const u=URL.createObjectURL(new Blob([txt],{type:
 /* ===== Estados ===== */
 const NIV = {critica:'crítica',alta:'alta',moderada:'moderada',baixa:'baixa'};
 function estados(){
-  const u=E.uf, P=B.ped.filter(p=>p.mes<=mesDe(B.hoje)&&noPer(p,u.per)), A=P.filter(p=>p.atraso);
+  const u=E.uf, P=B.ped.filter(p=>p.mes<=mesDe(B.hoje)&&noFiltro(p)), A=P.filter(p=>p.atraso);
   const S=[...agrupa(P,p=>p.uf)].map(([k,l])=>{const a=l.filter(p=>p.atraso);return {k,t:l.length,a:a.length,tx:a.length/l.length,md:a.length?soma(a,p=>p.dias)/a.length:0};}).filter(l=>l.a>=3);
   const m=f=>Math.max(...S.map(f),1e-9), ma=m(l=>l.a),mt=m(l=>l.tx),mm=m(l=>l.md);
   S.forEach(l=>{l.score=50*l.a/ma+30*l.tx/mt+20*l.md/mm;l.n=l.score>=60?'critica':l.score>=35?'alta':l.score>=20?'moderada':'baixa';});
   const pr=S.slice().sort((x,y)=>y.score-x.score), top=pr.filter(l=>l.n!=='baixa').slice(0,10);
   const C=[['k','UF',l=>l.k],['t','Total de NFs',l=>l.t],['a','NFs impactadas',l=>l.a],['tx','Taxa de atraso',l=>l.tx],['md','Média de atraso',l=>l.md],['score','Leitura',l=>l.score]], c=C.find(c=>c[0]===u.k)[2];
   const T=S.slice().sort((x,y)=>{const a=c(x),b=c(y);return (typeof a==='number'?a-b:a.localeCompare(b,'pt-BR'))*u.d||y.a-x.a;});
-  $('estados').innerHTML='<div class="faixa" style="align-items:center"><div><span class="num">'+n0(A.length)+'</span>NFs impactadas</div><div><span class="num">'+(A.length?d1(soma(A,p=>p.dias)/A.length):'0')+'</span>dias de atraso em média</div>'+(S.length?'<div><span class="num">'+esc(S.slice().sort((x,y)=>y.a-x.a)[0].k)+'</span>maior volume</div><div><span class="num">'+esc(S.slice().sort((x,y)=>y.md-x.md)[0].k)+'</span>maior atraso médio</div>':'')+'<div style="margin-left:auto">'+selPer('ePer',u.per,B.anos)+'</div></div>'+
+  $('estados').innerHTML='<div class="faixa" style="align-items:center"><div><span class="num">'+n0(A.length)+'</span>NFs impactadas</div><div><span class="num">'+(A.length?d1(soma(A,p=>p.dias)/A.length):'0')+'</span>dias de atraso em média</div>'+(S.length?'<div><span class="num">'+esc(S.slice().sort((x,y)=>y.a-x.a)[0].k)+'</span>maior volume</div><div><span class="num">'+esc(S.slice().sort((x,y)=>y.md-x.md)[0].k)+'</span>maior atraso médio</div>':'')+'<div style="margin-left:auto">'+(E.per0&&E.per0.length===4?'Ano de ':'')+cap(rotulo())+'</div></div>'+
     '<div class="uf-topo"><section><h2>Onde concentrar atuação</h2><p class="sub">Mais à direita, maior a média de dias. Mais acima, mais NFs impactadas. O tamanho da bolha acompanha as NFs impactadas. O eixo vertical é comprimido no topo, para separar os estados menores.</p><div class="leg"><span><i style="background:#7A3B3B"></i>maior prioridade</span><span><i style="background:#B3BF9F"></i>demais estados</span></div><div class="rol">'+bolhas(S)+'</div></section>'+
     '<section><h2>Prioridades de atuação</h2><ol class="prio">'+top.map((l,i)=>'<li><button data-ver="'+esc(l.k)+'" title="Ver casos"><span class="suave">'+(i+1)+'</span><span><strong>'+esc(nomeUf(l.k))+'</strong><br><span class="suave">'+n0(l.a)+' impactadas, '+d1(l.md)+' dias, '+d1(100*l.tx)+'%</span></span><span class="selo '+l.n+'">'+NIV[l.n]+'</span></button></li>').join('')+'</ol></section></div>'+
     '<div class="cx"><div class="cab" style="margin:0 0 6px"><h2>Detalhamento por estado</h2></div><div class="rol"><table class="tab uft" style="min-width:720px"><thead><tr>'+C.map(c=>'<th scope="col"'+(u.k===c[0]?' aria-sort="'+(u.d>0?'ascending':'descending')+'"':'')+'><button data-eu="'+c[0]+'">'+c[1]+(u.k===c[0]?(u.d>0?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead><tbody>'+
     T.slice(0,u.todos?99:8).map(l=>'<tr><td style="font-weight:700">'+esc(l.k)+'</td><td>'+n0(l.t)+'</td><td>'+n0(l.a)+'</td><td>'+pct(l.a,l.t)+'</td><td>'+d1(l.md)+' dias</td><td><span class="selo '+l.n+'">'+NIV[l.n]+'</span></td></tr>').join('')+'</tbody></table></div>'+
     (T.length>8?'<div style="text-align:center;margin-top:16px"><button class="bt" id="eTodos">'+(u.todos?'Mostrar menos':'Mostrar todos os estados')+'</button></div>':'')+
     '<div class="gloss"><strong>Total de NFs:</strong> NFs com entrega prevista no período para o estado de destino.<br><strong>NFs impactadas:</strong> NFs que tiveram algum atraso na entrega.<br><strong>Taxa de atraso:</strong> NFs impactadas sobre o total de NFs do estado.<br><strong>Média de atraso:</strong> média de dias, apenas das NFs impactadas.<br><strong>Leitura:</strong> combina volume impactado (50%), taxa de atraso (30%) e média de dias (20%). Estados com menos de 3 NFs impactadas não aparecem.</div></div>';
-  $('ePer').onchange=e=>{u.per=e.target.value;estados();$('ePer').focus();};
   if($('eTodos'))$('eTodos').onclick=()=>{u.todos=!u.todos;estados();$('eTodos').focus({preventScroll:true});};
 }
 function passo(v){const p=10**Math.floor(Math.log10(v||1)),r=v/p;return (r<=1.5?.25:r<=3?.5:r<=7?1:2)*p;}
@@ -663,7 +746,7 @@ function bolhas(S){
 $('estados').addEventListener('click',e=>{
   const s=e.target.closest('[data-eu]'),v=e.target.closest('[data-ver]'),u=E.uf;
   if(s){if(u.k===s.dataset.eu)u.d*=-1;else{u.k=s.dataset.eu;u.d=u.k==='k'?1:-1;}estados();document.querySelector('[data-eu='+u.k+']').focus({preventScroll:true});}
-  if(v)verCasos({uf:v.dataset.ver,per:u.per},nomeUf(v.dataset.ver)+', '+nomePer(u.per));
+  if(v)verCasos({...fil(),uf:v.dataset.ver},nomeUf(v.dataset.ver)+(E.rtr?', '+E.rtr:'')+', '+rotulo());
 });
 
 /* ===== Atualização da base ===== */
@@ -758,7 +841,7 @@ function iniciar(){
   montar();
   const m=base.ref%1440;
   $('baseInfo').textContent='Canal '+CANAL+'. Base até '+fData(B.hoje)+' às '+Math.floor(m/60)+'h'+p2(m%60);
-  escolher(B.meses[B.meses.length-1]);E.ano=E.mes.slice(0,4);E.per=E.ano;E.uf.per=E.ano;
+  escolher(B.meses[B.meses.length-1]);
   const h=location.hash.slice(1);abrir(['resumo','transportadoras','fila','estados'].includes(h)?h:'resumo',true);
 }
 (function carregar(){
