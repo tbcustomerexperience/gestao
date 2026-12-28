@@ -50,7 +50,9 @@ nav.tabs a.on{color:var(--ink);border-color:var(--gold)}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
 .card h3{margin-bottom:4px}.note{color:var(--mut);font-size:13px}
-.fig{position:relative;height:320px;margin-top:6px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;z-index:3;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgb(0 0 0/.14);padding:9px 12px;font-size:12.5px;width:196px}.tip b{display:block;font-size:13px;margin-bottom:4px}.tip div{display:flex;justify-content:space-between;gap:10px}.tip div span:first-child{color:var(--mut)}
+#chart .hit{cursor:pointer}
+.fig{position:relative;height:400px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .bars{display:flex;flex-direction:column;gap:12px;margin-top:14px}
@@ -170,15 +172,13 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <section class="view band" id="v-indicadores"><div class="wrap">
   <div class="sec"><h2>Visão executiva</h2><div class="note">Desempenho, impacto das avaliações negativas e oportunidades de melhoria.</div></div>
   <div class="exec" id="exec"></div>
-  <div class="g21"><div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><h3>Evolução mensal do CSAT</h3><select class="fld" id="gAno" style="width:auto" aria-label="Ano do gráfico"><option value="">Todos os anos</option></select></div>
-    <div class="note">Mês a mês, com os filtros de canal e analista. Barras: volume de respostas.</div>
-    <div class="legend"><span><i style="background:repeating-linear-gradient(90deg,var(--gold2) 0 4px,transparent 4px 7px)"></i>CSAT total</span><span><i style="background:var(--ok)"></i>CSAT ajustado (sem expurgos)</span></div>
-    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="CSAT mensal"></svg></div>
-  </div>
-    <div class="card"><h3>Avaliações negativas no período</h3><div class="note">Notas 1 a 3 de atendimento, por situação da classificação.</div>
-      <div class="seg" id="segNeg"></div><div class="legend" id="segLeg"></div>
-      <div class="bars" id="barRel"></div></div>
+  <div class="card">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px">
+      <div><h3>Evolução mensal do CSAT</h3><div class="note" id="gRes"></div></div>
+      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px"><div class="legend" style="margin:0"><span><i style="background:var(--ok);height:3px"></i>CSAT ajustado (sem expurgos)</span><span><i style="background:repeating-linear-gradient(90deg,var(--gold2) 0 4px,transparent 4px 7px)"></i>CSAT total</span><span><i style="background:var(--mut);height:1px"></i>Meta 90%</span></div>
+      <select class="fld" id="gAno" style="width:auto" aria-label="Ano do gráfico"><option value="">Todos os anos</option></select></div>
+    </div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="CSAT mensal ajustado e total, com o volume de respostas de cada mês"></svg><div class="tip" id="gTip" hidden></div></div>
   </div>
   <div class="grid2" style="margin-top:16px">
     <div class="card"><h3>Áreas responsáveis</h3><div class="note">Negativas por área. Verde: classificação validada; dourado: sugestão ainda pendente de validação.</div><div class="bars" id="barArea"></div></div>
@@ -507,13 +507,6 @@ function renderInd(rs){
   $('exec').innerHTML=`<div class="card"><span>Impacto dos expurgos</span><b>${(imp>0?'+':'')+imp.toFixed(1).replace('.',',')} p.p.</b></div>
    <div class="card"><span>Negativas classificadas</span><b>${fmtP(neg.length?pct(cls,neg.length):0)}</b></div>
    <div class="card"><span>Negativas sem comentário</span><b>${fmtN(neg.filter(r=>!r.com).length)}</b></div>`;
-  const st={Mantida:0,Expurgada:0,Pendente:0};neg.forEach(r=>st[stOf(r)]++);
-  const cols={Mantida:'var(--green)',Expurgada:'var(--gold)',Pendente:'var(--warn)'},lab={Mantida:'Mantidas (atendimento)',Expurgada:'Expurgadas',Pendente:'Pendentes'};
-  $('segNeg').innerHTML=neg.length?Object.keys(st).map(s=>`<i style="width:${100*st[s]/neg.length}%;background:${cols[s]}"></i>`).join(''):'';
-  $('segLeg').innerHTML=Object.keys(st).map(s=>`<span><i style="background:${cols[s]};height:10px;width:10px"></i>${lab[s]}: ${st[s]}</span>`).join('');
-  const rel={};neg.filter(r=>stOf(r)==='Pendente').forEach(r=>{const x=(r.ai&&r.ai.rel)||'Sem sugestão';rel[x]=rel[x]||[0,0];rel[x][1]++});
-  $('barRel').innerHTML='<div class="note">Pendentes por relação sugerida</div>';
-  const tmp=document.createElement('div');bars(tmp,rel);$('barRel').append(...tmp.childNodes);
   const ar={},ca={};
   neg.forEach(r=>{const s=stOf(r),i=s==='Pendente'?1:0,a=areaOf(r)||'Não definida',c=causaOf(r)||'Não definida';
     (ar[a]=ar[a]||[0,0])[i]++;(ca[c]=ca[c]||[0,0])[i]++});
@@ -526,27 +519,50 @@ function renderInd(rs){
 }
 
 const chartSvg=$('chart');
+const META=90;
 function drawChart(){
-  const c=$('fCan').value,a=$('fAna').value,sel=$('fPer').value;
+  const c=$('fCan').value,a=$('fAna').value,sel=$('fPer').value,ano=$('gAno').value;
   const rs=ROWS.filter(r=>(!c||canalKey(r.c)===c)&&(!a||r.a===a));
-  const ms=[...new Set(rs.map(r=>r.m))].sort().filter(m=>rs.filter(r=>r.m===m).length>=5&&m.startsWith($('gAno').value));
-  const W=chartSvg.clientWidth,H=chartSvg.clientHeight;if(!W||!ms.length){chartSvg.innerHTML='';return}
-  const data=ms.map(m=>({m,...csat(rs.filter(r=>r.m===m))}));
+  const by={};rs.forEach(r=>(by[r.m]=by[r.m]||[]).push(r));
+  const data=Object.keys(by).sort().filter(m=>by[m].length>=5&&m.startsWith(ano)).map(m=>({m,...csat(by[m])}));
+  $('gTip').hidden=true;
+  const W=chartSvg.clientWidth,H=chartSvg.clientHeight;if(!W)return;
+  if(!data.length){chartSvg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="var(--mut)">Sem meses com 5 respostas ou mais neste filtro.</text>`;$('gRes').textContent='';return}
+  const agora=new Date(),hoje=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0');
+  const fechados=data.filter(d=>d.m!==hoje),acima=fechados.filter(d=>d.aj!=null&&d.aj>=META).length;
+  $('gRes').textContent=fechados.length?`${acima} de ${fechados.length} ${fechados.length===1?'mês fechado':'meses fechados'} na meta de ${META}% (CSAT ajustado).`:'Mês em andamento.';
   const vals=data.flatMap(d=>[d.tot,d.aj]).filter(v=>v!=null);
-  let lo=Math.floor(Math.min(...vals)/5)*5;lo=Math.min(lo,80);const hi=100;
-  const L=40,R=12,T=26,B=30,pw=W-L-R,ph=H-T-B,step=pw/data.length;
-  const x=i=>L+step*(i+.5),y=v=>T+ph*(1-(v-lo)/(hi-lo));
-  const vmax=Math.max(...data.map(d=>d.t));const narrow=W<520;
+  const lo=Math.max(0,Math.min(80,Math.floor((Math.min(...vals)-1)/5)*5)),hi=100,passo=hi-lo>40?20:hi-lo>25?10:5;
+  // duas faixas separadas: CSAT em cima, volume embaixo
+  const L=44,R=14,T=22,B=26,vh=62,gap=40,pw=W-L-R,ph=H-T-B-vh-gap,step=pw/data.length,v0=H-B;
+  const x=i=>L+step*(i+.5),y=v=>T+ph*(1-(v-lo)/(hi-lo)),vmax=Math.max(...data.map(d=>d.t));
+  const cada=Math.max(1,Math.ceil(46/step)),bw=Math.min(step*.55,44);
+  const mostra=(d,i)=>(data.length-1-i)%cada===0;
+  const tx=(X,Y,t,o='')=>`<text x="${X}" y="${Y}" font-size="11.5" fill="var(--mut)" ${o}>${t}</text>`;
   let s='';
-  for(let v=lo;v<=hi;v+=5){s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${v}%</text>`}
-  data.forEach((d,i)=>{const bh=ph*0.28*d.t/vmax;s+=`<rect x="${x(i)-Math.min(step*0.6,64)/2}" y="${T+ph-bh}" width="${Math.min(step*0.6,64)}" height="${bh}" fill="var(--soft)" rx="2"/>`;
-    if(d.m===sel)s+=`<rect x="${x(i)-step/2}" y="${T}" width="${step}" height="${ph}" fill="var(--gold)" opacity=".12"/>`;
-    if(!narrow||i%2===0)s+=`<text x="${x(i)}" y="${H-10}" text-anchor="middle" font-size="11" fill="var(--mut)">${mLab(d.m)}</text>`});
-  const path=k=>data.map((d,i)=>d[k]==null?'':`${i?'L':'M'}${x(i)},${y(d[k])}`).join('');
-  s+=`<path d="${path('tot')}" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-dasharray="4 3"/><path d="${path('aj')}" fill="none" stroke="var(--ok)" stroke-width="2.8"/>`;
-  data.forEach((d,i)=>{s+=`<circle cx="${x(i)}" cy="${y(d.aj)}" r="3.5" fill="var(--ok)"><title>${mLab(d.m)} — ajustado ${fmtP(d.aj)} · total ${fmtP(d.tot)} · ${d.t} respostas</title></circle>`;
-    if(!narrow||d.m===sel)s+=`<text x="${x(i)}" y="${y(d.aj)-10}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${fmtP(d.aj)}</text>`});
+  data.forEach((d,i)=>{if(d.m===sel)s+=`<rect x="${x(i)-step/2}" y="${T-14}" width="${step}" height="${v0-T+14}" rx="6" fill="var(--soft)"/>`});
+  for(let v=hi;v>=lo;v-=passo)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+tx(L-8,y(v)+4,v+'%','text-anchor="end"');
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(META)}" y2="${y(META)}" stroke="var(--mut)" stroke-width="1.2"/>`;
+  s+=tx(L,v0-vh-17,'Respostas por mês')+`<line x1="${L}" x2="${W-R}" y1="${v0}" y2="${v0}" stroke="var(--line)"/>`;
+  data.forEach((d,i)=>{const bh=Math.max(2,vh*d.t/vmax),r=Math.min(4,bh),X=x(i)-bw/2,Y=v0-bh;
+    s+=`<path d="M${X},${v0}V${Y+r}q0,${-r} ${r},${-r}h${bw-2*r}q${r},0 ${r},${r}V${v0}z" fill="var(--bar)" opacity=".55"/>`;
+    if(mostra(d,i))s+=tx(x(i),Y-4,fmtN(d.t),'text-anchor="middle"')+tx(x(i),H-8,mLab(d.m)+(d.m===hoje?'*':''),`text-anchor="middle"${d.m===sel?' font-weight="700"':''}`)});
+  const path=k=>{let on=false;return data.map((d,i)=>{if(d[k]==null){on=false;return ''}const p=(on?'L':'M')+x(i)+','+y(d[k]);on=true;return p}).join('')};
+  s+=`<path d="${path('tot')}" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/><path d="${path('aj')}" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  data.forEach((d,i)=>{if(d.aj==null)return;const an=d.m===hoje;
+    s+=`<circle cx="${x(i)}" cy="${y(d.aj)}" r="${d.m===sel?5.5:4.5}" fill="${an?'var(--panel)':'var(--ok)'}" stroke="${an?'var(--ok)':'var(--panel)'}" stroke-width="2"/>`;
+    if(mostra(d,i))s+=`<text x="${x(i)}" y="${y(d.aj)-11}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)" stroke="${d.m===sel?'var(--soft)':'var(--panel)'}" stroke-width="4" paint-order="stroke">${fmtP(d.aj)}</text>`});
+  if(data.some(d=>d.m===hoje))s+=tx(W-R,v0-vh-17,'* mês em andamento','text-anchor="end"');
+  s+=`<line id="gCur" y1="${T-8}" y2="${v0}" stroke="var(--mut)" stroke-width="1" visibility="hidden"/>`;
+  data.forEach((d,i)=>{s+=`<rect class="hit" data-i="${i}" x="${x(i)-step/2}" y="0" width="${step}" height="${H}" fill="transparent"/>`});
   chartSvg.innerHTML=s;
+  const tip=$('gTip'),cur=$('gCur');
+  chartSvg.onpointermove=e=>{const h=e.target.closest('.hit');if(!h)return;const i=+h.dataset.i,d=data[i];
+    tip.innerHTML=`<b>${mLab(d.m)}${d.m===hoje?' (em andamento)':''}</b>`+[['CSAT ajustado',fmtP(d.aj)],['CSAT total',fmtP(d.tot)],['Respostas',fmtN(d.t)],['Notas 1 a 3',fmtN(d.neg)],['Expurgadas',fmtN(d.exp)],['Pendentes',fmtN(d.pend)]].map(([n,v])=>`<div><span>${n}</span><span>${v}</span></div>`).join('');
+    tip.hidden=false;const X=x(i);tip.style.left=(X+212>W?Math.max(0,X-210):X+14)+'px';tip.style.top=T+'px';
+    cur.setAttribute('x1',X);cur.setAttribute('x2',X);cur.setAttribute('visibility','visible')};
+  chartSvg.onpointerleave=()=>{tip.hidden=true;cur.setAttribute('visibility','hidden')};
+  chartSvg.onclick=e=>{const h=e.target.closest('.hit');if(h){$('fPer').value=data[+h.dataset.i].m;qLim=30;bLim=100;render()}};
 }
 const ro=new ResizeObserver(drawChart);ro.observe(chartSvg);$('gAno').onchange=drawChart;
 
