@@ -236,7 +236,8 @@ dialog a{color:var(--verde-txt)}
 .cx,.dois>section,.uf-topo>section{padding:18px 24px}
 .cx,.faixa,.dois,.uf-topo{margin-top:14px}.dois,.uf-topo{gap:14px}
 h2{font-size:23px}
-.bm{height:292px;margin-top:8px}
+.bm{height:367px;margin-top:8px}
+.bm i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:600;line-height:1;overflow:hidden}
 .tx{margin-top:8px}.tx button{padding:5px 0}.tx i{margin-top:4px}
 .filtros{padding-top:10px}
 /* 1 e 2: faixa ou menu verde */
@@ -589,13 +590,16 @@ function visao(X,parcial,c5){
   return {kpis,resto:
     '<section class="cx"><h2>Situação dos '+n0(P.length)+' pedidos</h2><p class="sub so-largo">Partes menores ampliadas para leitura</p><div class="compo">'+comp.map(c=>'<div style="flex-grow:'+c[1]+'"><i style="background:'+c[2]+'"></i><span><b style="background:'+c[2]+'"></b><span><strong>'+n0(c[1])+'</strong> '+pct(c[1],P.length)+'<br>'+c[0]+'</span></span></div>').join('')+'</div></section>'+
     '<div class="dois">'+(E.rtr?'':tabela('Transportadoras',T,'tr',k=>k||'Não informada','transportadoras','Ver análise'))+tabela('Estados',U,'uf',nomeUf,'estados','Ver análise')+'</div>'+
-    '<footer class="rodape">'+(pts.length?'<p><strong>Principais pontos.</strong> '+pts.map(p=>esc(p[1])).join(' ')+'</p>':'')+'<p>As datas se referem à previsão original de entrega ao cliente. Pedidos sem entrega e com prazo a vencer ficam fora da conta.'+(cedo?' O total inclui '+n0(cedo)+(cedo===1?' pedido já entregue':' pedidos já entregues')+' antes do prazo, com previsão depois de '+c5(B.hoje)+'.':'')+(ant?' Variação em pontos percentuais '+frente+', para quem teve '+MIN_CELULA+' pedidos ou mais nos dois períodos.':'')+'</p></footer>'};
+    '<footer class="rodape">'+(pts.length?'<p><strong>Principais pontos.</strong> '+pts.map(p=>esc(p[1])).join(' ')+'</p>':'')+'<p>As datas se referem à previsão original de entrega ao cliente. Pedidos sem entrega e com prazo a vencer ficam fora da conta. No gráfico por mês, sem entrega reúne pendentes, cancelados e devolvidos.'+(cedo?' O total inclui '+n0(cedo)+(cedo===1?' pedido já entregue':' pedidos já entregues')+' antes do prazo, com previsão depois de '+c5(B.hoje)+'.':'')+(ant?' Variação em pontos percentuais '+frente+', para quem teve '+MIN_CELULA+' pedidos ou mais nos dois períodos.':'')+'</p></footer>'};
 }
 function barrasMes(ms,com){
-  const D=ms.map(m=>{const l=com.get(m),a=l.filter(p=>p.atraso),c=t=>a.filter(p=>tipoP(p)===t).length;return {m,t:l.length,a:a.length,e:c(ROT.atrasado),s:c(ROT.aberto),d:c(ROT.atendimento)};}), mx=Math.max(...D.map(d=>d.a),1), H=document.body.dataset.l==='3'?270:215;
-  const no=m=>E.mes?m===E.mes:limites(m)[1]>=E.de&&limites(m)[0]<=E.ate, b=(v,c)=>v?'<i style="height:'+(H*v/mx).toFixed(1)+'px;background:'+c+'"></i>':'';
-  return '<section><div class="cab" style="margin:0"><div><h2>Pedidos atrasados por mês</h2><p class="sub">Taxa de atraso e quantidade de pedidos. Clique em um mês para selecionar</p></div><div class="leg" style="margin:0 0 0 auto"><span><i style="background:#DFC58A"></i>Entregue com atraso</span><span><i style="background:#6A6D62"></i>Sem entrega</span><span><i style="background:#979699"></i>Atraso no atendimento</span></div></div><div class="rol"><div class="bm">'+
-    D.map(d=>'<button data-m="'+d.m+'" aria-pressed="'+no(d.m)+'" title="'+cap(mNome(d.m))+': '+n0(d.a)+' de '+n0(d.t)+' pedidos"><strong>'+pct(d.a,d.t)+'</strong><span>'+n0(d.a)+'</span>'+b(d.d,'#979699')+b(d.s,'#6A6D62')+b(d.e,'#DFC58A')+'<em>'+cap(mNome(d.m).slice(0,3))+(B.anos.length>1?'/'+d.m.slice(2,4):'')+'</em></button>').join('')+'</div></div></section>';
+  const D=ms.map(m=>{const l=com.get(m),a=l.filter(p=>p.atraso),s=a.filter(p=>p.pend||p.enc).length,d=a.filter(p=>!p.pend&&!p.enc&&p.s==='atendimento').length;return {m,t:l.length,a:a.length,e:a.length-s-d,s,d};}), mx=Math.max(...D.map(d=>d.a),1), H=290;
+  const no=m=>E.mes?m===E.mes:limites(m)[1]>=E.de&&limites(m)[0]<=E.ate, MIN=16;
+  const partes=d=>{const l=[[d.d,'#979699','#1E1E1C'],[d.s,'#6A6D62','#fff'],[d.e,'#DFC58A','#3B2F14']].filter(x=>x[0]);if(!l.length)return '';
+    const tot=Math.max(H*d.a/mx,MIN*l.length), pq=l.filter(x=>tot*x[0]/d.a<MIN), sobra=tot-MIN*pq.length, sg=soma(l.filter(x=>!pq.includes(x)),x=>x[0]);
+    return l.map(x=>'<i style="height:'+(pq.includes(x)?MIN:sobra*x[0]/sg).toFixed(1)+'px;background:'+x[1]+';color:'+x[2]+'">'+n0(x[0])+'</i>').join('');};
+  return '<section><div class="cab" style="margin:0"><div><h2>Pedidos atrasados por mês</h2><p class="sub">Taxa de atraso e quantidade de pedidos. Partes menores ampliadas para leitura. Clique em um mês para selecionar</p></div><div class="leg" style="margin:0 0 0 auto"><span><i style="background:#DFC58A"></i>Entregue com atraso</span><span><i style="background:#6A6D62"></i>Sem entrega</span><span><i style="background:#979699"></i>Atraso no atendimento</span></div></div><div class="rol"><div class="bm">'+
+    D.map(d=>'<button data-m="'+d.m+'" aria-pressed="'+no(d.m)+'" title="'+cap(mNome(d.m))+': '+n0(d.a)+' de '+n0(d.t)+' pedidos"><strong>'+pct(d.a,d.t)+'</strong><span>'+n0(d.a)+'</span>'+partes(d)+'<em>'+cap(mNome(d.m).slice(0,3))+(B.anos.length>1?'/'+d.m.slice(2,4):'')+'</em></button>').join('')+'</div></div></section>';
 }
 /* acompanha o mês ou as datas selecionadas */
 function taxaTr(c5){
@@ -711,7 +715,7 @@ function estados(){
   const C=[['k','UF',l=>l.k],['t','Total de NFs',l=>l.t],['a','NFs impactadas',l=>l.a],['tx','Taxa de atraso',l=>l.tx],['md','Média de atraso',l=>l.md],['score','Leitura',l=>l.score]], c=C.find(c=>c[0]===u.k)[2];
   const T=S.slice().sort((x,y)=>{const a=c(x),b=c(y);return (typeof a==='number'?a-b:a.localeCompare(b,'pt-BR'))*u.d||y.a-x.a;});
   $('estados').innerHTML='<div class="faixa" style="align-items:center"><div><span class="num">'+n0(A.length)+'</span>NFs impactadas</div><div><span class="num">'+(A.length?d1(soma(A,p=>p.dias)/A.length):'0')+'</span>dias de atraso em média</div>'+(S.length?'<div><span class="num">'+esc(S.slice().sort((x,y)=>y.a-x.a)[0].k)+'</span>maior volume</div><div><span class="num">'+esc(S.slice().sort((x,y)=>y.md-x.md)[0].k)+'</span>maior atraso médio</div>':'')+'<div style="margin-left:auto">'+(E.per0&&E.per0.length===4?'Ano de ':'')+cap(rotulo())+'</div></div>'+
-    '<div class="uf-topo"><section><h2>Onde concentrar atuação</h2><p class="sub">Mais à direita, maior a média de dias. Mais acima, mais NFs impactadas. O tamanho da bolha acompanha as NFs impactadas. O eixo vertical é comprimido no topo, para separar os estados menores.</p><div class="leg"><span><i style="background:#7A3B3B"></i>maior prioridade</span><span><i style="background:#B3BF9F"></i>demais estados</span></div><div class="rol">'+bolhas(S)+'</div></section>'+
+    '<div class="uf-topo"><section><h2>Onde concentrar atuação</h2><p class="sub">Mais à direita, maior a média de dias. Mais acima, mais NFs impactadas. O número ao lado da sigla é a quantidade de NFs impactadas. O eixo vertical é comprimido no topo, para separar os estados menores.</p><div class="leg"><span><i style="background:#7A3B3B"></i>maior prioridade</span><span><i style="background:#B3BF9F"></i>demais estados</span></div><div class="rol">'+bolhas(S)+'</div></section>'+
     '<section><h2>Prioridades de atuação</h2><ol class="prio">'+top.map((l,i)=>'<li><button data-ver="'+esc(l.k)+'" title="Ver casos"><span class="suave">'+(i+1)+'</span><span><strong>'+esc(nomeUf(l.k))+'</strong><br><span class="suave">'+n0(l.a)+' impactadas, '+d1(l.md)+' dias, '+d1(100*l.tx)+'%</span></span><span class="selo '+l.n+'">'+NIV[l.n]+'</span></button></li>').join('')+'</ol></section></div>'+
     '<div class="cx"><div class="cab" style="margin:0 0 6px"><h2>Detalhamento por estado</h2></div><div class="rol"><table class="tab uft" style="min-width:720px"><thead><tr>'+C.map(c=>'<th scope="col"'+(u.k===c[0]?' aria-sort="'+(u.d>0?'ascending':'descending')+'"':'')+'><button data-eu="'+c[0]+'">'+c[1]+(u.k===c[0]?(u.d>0?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead><tbody>'+
     T.slice(0,u.todos?99:8).map(l=>'<tr><td style="font-weight:700">'+esc(l.k)+'</td><td>'+n0(l.t)+'</td><td>'+n0(l.a)+'</td><td>'+pct(l.a,l.t)+'</td><td>'+d1(l.md)+' dias</td><td><span class="selo '+l.n+'">'+NIV[l.n]+'</span></td></tr>').join('')+'</tbody></table></div>'+
@@ -722,24 +726,29 @@ function estados(){
 function passo(v){const p=10**Math.floor(Math.log10(v||1)),r=v/p;return (r<=1.5?.25:r<=3?.5:r<=7?1:2)*p;}
 function bolhas(S){
   if(!S.length)return '<p class="suave">Sem estados com 3 ou mais NFs impactadas no período.</p>';
-  const W=860,H=430,x0=56,x1=836,y0=26,y1=370, xs=S.map(l=>l.md), px=Math.max(passo(Math.max(...xs)-Math.min(...xs)||1),.5), a=Math.floor(Math.min(...xs)/px)*px-px*.6, b=Math.ceil(Math.max(...xs)/px)*px+px*.3;
+  const W=860,H=560,x0=56,x1=836,y0=30,y1=500, xs=S.map(l=>l.md), px=Math.max(passo(Math.max(...xs)-Math.min(...xs)||1),.5), a=Math.floor(Math.min(...xs)/px)*px-px*.6, b=Math.ceil(Math.max(...xs)/px)*px+px*.3;
   const my=Math.max(...S.map(l=>l.a)), X=v=>x0+(x1-x0)*(v-a)/(b-a), top=my*1.12;
   /* escala por raiz quadrada: separa os estados menores, que ficariam amontoados abaixo de SP */
   const Y=v=>y1-(y1-y0)*Math.sqrt(v/top), R=v=>6+Math.sqrt(v/my)*30;
   const base=10**Math.floor(Math.log10(my)), ty=[0,.02,.1,.25,.5,1,1.5,2,4,6,8].map(k=>Math.round(k*base)).filter((v,i,l)=>v<=top&&l.indexOf(v)===i&&(v===0||v>=1));
   let g='';const ok=[];ty.forEach(v=>{if(ok.every(o=>Math.abs(Y(o)-Y(v))>=24))ok.push(v);});
   ok.forEach(v=>g+='<line x1="'+x0+'" x2="'+x1+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#E7E1D6"/><text x="'+(x0-10)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+n0(v)+'</text>');
-  for(let v=Math.ceil(a/px)*px;v<=b+1e-9;v+=px)g+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="'+y0+'" y2="'+y1+'" stroke="#F0EBE1"/><text x="'+X(v)+'" y="'+(y1+20)+'" text-anchor="middle">'+v.toLocaleString('pt-BR',{maximumFractionDigits:1})+'</text>';
+  for(let v=Math.ceil(a/px)*px;v<=b+1e-9;v+=px)g+='<line x1="'+X(v)+'" x2="'+X(v)+'" y1="'+y0+'" y2="'+y1+'" stroke="#F0EBE1"/><text x="'+X(v)+'" y="'+(y1+20)+'" text-anchor="middle">'+(Math.abs(v)<1e-6?0:v).toLocaleString('pt-BR',{maximumFractionDigits:1})+'</text>';
   const O=S.slice().sort((x,y)=>y.a-x.a).map(l=>({l,x:X(l.md),y:Y(l.a),r:R(l.a)})), cx=[];
   const bate=(q,o)=>q[0]<o[2]&&q[2]>o[0]&&q[1]<o[3]&&q[3]>o[1];
   let c='',t='';
   for(const o of O){const f=o.l.n==='critica'||o.l.n==='alta';c+='<circle data-ver="'+esc(o.l.k)+'" cx="'+o.x.toFixed(1)+'" cy="'+o.y.toFixed(1)+'" r="'+o.r.toFixed(1)+'" fill="'+(f?'#7A3B3B':'#8D9E6F')+'" fill-opacity="'+(f?.78:.55)+'" stroke="#FBFAF7" stroke-width="1.5" style="cursor:pointer"><title>'+esc(nomeUf(o.l.k))+': '+n0(o.l.a)+' impactadas, '+d1(o.l.md)+' dias em média</title></circle>';}
   for(const o of O){
-    const op=[]; if(o.r>=15)op.push([o.x,o.y+4,1]); for(const d of [0,8,16])op.push([o.x,o.y-o.r-5-d],[o.x+o.r+12+d,o.y+4],[o.x-o.r-12-d,o.y+4],[o.x,o.y+o.r+14+d]);
-    const cus=p=>{const q=[p[0]-10,p[1]-11,p[0]+10,p[1]+2];return cx.filter(k=>bate(q,k)).length*10+O.filter(k=>k!==o&&Math.hypot(k.x-p[0],k.y-(p[1]-4))<k.r+7).length*3+(q[0]<x0||q[2]>x1+16||q[3]>y1+4?20:0);};
-    const p=op.reduce((m,p)=>cus(p)<cus(m)?p:m);cx.push([p[0]-10,p[1]-11,p[0]+10,p[1]+2]);
-    const esc2=p[2]&&(o.l.n==='critica'||o.l.n==='alta');
-    t+='<text x="'+p[0].toFixed(1)+'" y="'+p[1].toFixed(1)+'" text-anchor="middle" font-weight="700" font-size="12" pointer-events="none" fill="'+(esc2?'#fff':'#3B4A2C')+'">'+esc(o.l.k)+'</text>';
+    const v=n0(o.l.a), w=(o.l.k.length+v.length)*3.7+4, dentro=o.r>=17, op=[];
+    if(dentro)op.push([o.x,o.y-1,1]);
+    for(const d of [0,8,16,26,38])op.push([o.x,o.y-o.r-5-d],[o.x+o.r+w+3+d,o.y+4],[o.x-o.r-w-3-d,o.y+4],[o.x,o.y+o.r+14+d],[o.x+o.r*.7+w+d,o.y-o.r*.7-3-d/2],[o.x-o.r*.7-w-d,o.y-o.r*.7-3-d/2],[o.x+o.r*.7+w+d,o.y+o.r*.7+11+d/2],[o.x-o.r*.7-w-d,o.y+o.r*.7+11+d/2]);
+    const cx4=p=>p[2]?[p[0]-13,p[1]-11,p[0]+13,p[1]+15]:[p[0]-w,p[1]-11,p[0]+w,p[1]+2];
+    const borda=(q,k)=>Math.hypot(Math.max(q[0]-k.x,0,k.x-q[2]),Math.max(q[1]-k.y,0,k.y-q[3]))-k.r;
+    const cus=p=>{const q=cx4(p);return cx.filter(k=>bate(q,k)).length*10+O.filter(k=>k!==o&&Math.hypot(Math.max(q[0]-k.x,0,k.x-q[2]),Math.max(q[1]-k.y,0,k.y-q[3]))<k.r+1).length*(p[2]?.6:3)+(p[2]?0:O.some(k=>k!==o&&borda(q,k)<borda(q,o)+3)?5:0)+(q[0]<x0||q[2]>x1+16||q[3]>y1+4?20:0)+(p[2]?0:Math.hypot(p[0]-o.x,p[1]-4-o.y)-o.r)*.04;};
+    const p=op.reduce((m,p)=>cus(p)<cus(m)?p:m);cx.push(cx4(p));
+    const cor=p[2]&&(o.l.n==='critica'||o.l.n==='alta')?'#fff':'#3B4A2C', dist=Math.hypot(p[0]-o.x,p[1]-4-o.y);
+    if(!p[2]&&dist>o.r+w+8){const q=cx4(p),fx=Math.min(Math.max(o.x,q[0]),q[2]),fy=Math.min(Math.max(o.y,q[1]),q[3]),h=Math.hypot(fx-o.x,fy-o.y)||1;if(h>o.r+4)c+='<line x1="'+(o.x+(fx-o.x)*o.r/h).toFixed(1)+'" y1="'+(o.y+(fy-o.y)*o.r/h).toFixed(1)+'" x2="'+fx.toFixed(1)+'" y2="'+fy.toFixed(1)+'" stroke="#A9AC9F"/>';}
+    t+='<text x="'+p[0].toFixed(1)+'" y="'+p[1].toFixed(1)+'" text-anchor="middle" font-size="12" pointer-events="none" fill="'+cor+'"'+(p[2]?'':' stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"')+'><tspan font-weight="700">'+esc(o.l.k)+'</tspan>'+(p[2]?'<tspan x="'+p[0].toFixed(1)+'" dy="13">'+v+'</tspan>':' '+v)+'</text>';
   }
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Estados por média de dias de atraso e NFs impactadas" style="display:block;width:100%;min-width:620px;font:12px \'DM Sans\',sans-serif" fill="#6B6B62">'+g+'<text x="'+(x0+x1)/2+'" y="'+(H-8)+'" text-anchor="middle" font-size="13">Média de dias de atraso</text><text transform="translate(13 '+(y0+y1)/2+') rotate(-90)" text-anchor="middle" font-size="13">NFs impactadas</text>'+c+t+'</svg>';
 }
