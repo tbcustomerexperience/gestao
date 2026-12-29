@@ -5,131 +5,130 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Análise CSAT</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@500;600&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: painel gerencial da Tania Bulhões — sóbrio, preciso, com a elegância da marca
-   IDEA: um livro-caixa de satisfação: cada avaliação negativa vira um lançamento a conferir e assinar
-   PICTURE: faixa verde com o CSAT ajustado em destaque e a curva mensal Total x Ajustado
-   COLOUR and TYPE: verde TB #2C4F3A dominante, dourado #B89A5E de apoio, terracota para pendências; Cormorant Garamond (títulos) + DM Sans (texto e números tabulares)
-   LAYOUT: faixa verde (título, filtros, números), abas, conteúdo em largura de 1240px */
+/* Visual cinza e vinho, irmão do Painel de Indicadores: DM Sans, fundo cinza, cards brancos, vinho no CSAT e nos expurgos */
 :root{color-scheme:light dark;
---bg:light-dark(#F4F5F3,#111312);--panel:light-dark(#FFFFFF,#1A1C1B);--ink:light-dark(#1F2421,#E8EAE7);--mut:light-dark(#6B706C,#A2A7A3);
---line:light-dark(#E3E6E2,#2B2F2C);--green:#2C4F3A;--gold:#B89A5E;--gold2:light-dark(#8C7240,#D2B67E);--warn:light-dark(#B05A48,#E08A72);
---ok:light-dark(#4A7A5C,#8FC2A0);--soft:light-dark(#EEF0ED,#232624);--bar:light-dark(#A99A70,#B9A77A)}
+--bg:light-dark(#ECEEF0,#17181A);--panel:light-dark(#FFFFFF,#212327);--ink:light-dark(#25282C,#ECEDEF);--mut:light-dark(#5D6268,#ABB0B6);
+--line:light-dark(#D9DCE0,#383B40);--vi:#7A2638;--vt:light-dark(#7A2638,#E39AAA);--ch:light-dark(#3F444A,#C3C8CE);--pe:light-dark(#B9BDC2,#6B7077);--warn:light-dark(#A3283F,#F09AAB);
+--soft:light-dark(#F1F2F4,#2A2D31);--tint:light-dark(#F0E6E9,#3A2A30);--resp:light-dark(#D8CED1,#5A4A4F);--cab:light-dark(#33373D,#101113)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "DM Sans",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
 h1,h2,h3{font-family:"DM Sans",system-ui,sans-serif;font-weight:600;margin:0;line-height:1.15;text-wrap:balance}
-.top h1{font-family:"Cormorant Garamond",Georgia,serif}
 h2{font-size:22px}h3{font-size:16.5px}
 button,select,input{font:inherit;font-size:14px;color:inherit}
 .wrap{max-width:1640px;margin:0 auto}
 .band{padding:clamp(16px,2.2vw,28px) max(2.5vw,16px)}
-.top{background:var(--green);color:#F4EFE5}
-.brand{font-size:13px;color:#D8C49A;letter-spacing:.02em}
-.top h1{font-size:clamp(28px,3.4vw,42px);margin:4px 0 2px}
-.hrow{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
-.top .sub{color:#CBD5CC;font-size:13px;max-width:72ch}
+.top{background:var(--panel)}.top.band{padding-bottom:10px}
+.brand{font-size:13px;color:var(--mut)}
+.top h1{font-size:28px;margin:2px 0 0}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:flex-end;justify-content:space-between}
 .filters{display:flex;flex-wrap:wrap;gap:10px}
-.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#CBD5CC}
-.top select{background:#24412F;color:#F4EFE5;border:1px solid #4A6B56;border-radius:8px;padding:7px 10px;min-height:40px;font-size:14px;min-width:130px}
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;background:#4A6B56;border:1px solid #4A6B56;border-radius:12px;overflow:hidden}
-.kpi{background:var(--green);padding:12px 16px}
-.kpi b{display:block;font-family:"Cormorant Garamond",serif;font-size:clamp(28px,2.8vw,38px);font-weight:600;line-height:1;white-space:nowrap;margin:2px 0}
-.kpi span{font-size:12.5px;color:#CBD5CC}.kpi i{font-style:normal;font-size:12.5px;color:#D8C49A;display:block;margin-top:4px}
-.kpi.main b{color:#E9D3A1}.kpi.pend{cursor:pointer}.kpi.pend b{color:#F2B7A5}
-nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.filters label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+.top select{background:var(--panel);color:var(--ink);border:1px solid light-dark(#C5C9CE,#4A4E54);border-radius:22px;padding:7px 14px;min-height:42px;font-size:14px;min-width:132px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 14px;text-align:center;font:inherit;color:inherit}
+.kpi span{display:block;font-size:14px;color:var(--mut)}.kpi b{display:block;font-size:32px;font-weight:600;line-height:1.2;white-space:nowrap}.kpi i{font-style:normal;font-size:13px;color:var(--mut);display:block}
+.kpi.pend{cursor:pointer}.kpi.pend b{color:var(--vt)}.kpi.pend:hover{border-color:var(--vt)}
+.evo{display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;align-items:center}
+.lado{text-align:center}.lado b{display:block;font-size:68px;font-weight:600;line-height:1.08;letter-spacing:-.03em;color:var(--vt);white-space:nowrap}.lado p{margin:0;font-size:14px}
+.mm{min-width:1080px;table-layout:fixed;font-size:13.5px}.mm th,.mm td{text-align:center;padding:9px 5px;vertical-align:middle;white-space:nowrap}.mm thead th{background:var(--cab);color:#fff;font-size:13px;padding:12px 5px;border:0}
+.mm th:first-child{text-align:left;padding-left:14px;width:180px;position:sticky;left:0;z-index:1}.mm tbody th{background:var(--panel);color:var(--ink);font-size:13.5px}.mm tr:last-child>*{border-bottom:0}
+.mm .c{display:block;padding:9px 2px;border-radius:4px;font-weight:600;background:light-dark(#E4E7EA,#34383D)}.mm .c.f{background:light-dark(#F0D9DE,#4D2933);color:light-dark(#7A1F33,#F3B9C5)}.mm .al{color:var(--vt);font-weight:700}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
 nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(2.5vw,16px)}
-nav.tabs a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent;font-weight:500}
-nav.tabs a.on{color:var(--ink);border-color:var(--gold)}
-.badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:20px;background:var(--warn);color:#fff;font-size:12px;text-align:center;margin-left:6px}
-.gwarn{background:light-dark(#F6E3DE,#3a2622);color:var(--warn);padding:9px max(2.5vw,16px);font-size:13px;font-weight:500}
+nav.tabs a{flex:none;padding:12px 14px;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;font-weight:500}
+nav.tabs a.on{color:var(--vt);border-color:var(--vt);font-weight:600}
+.badge{display:inline-block;min-width:22px;padding:1px 7px;border-radius:20px;background:var(--vi);color:#fff;font-size:12px;text-align:center;margin-left:6px}
+.gwarn{background:light-dark(#F0D9DE,#4D2933);color:var(--warn);padding:9px max(2.5vw,16px);font-size:13px;font-weight:500}
 .view{display:none}.view.on{display:block}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .g21{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px 22px}
 .card h3{margin-bottom:4px}.note{color:var(--mut);font-size:13px}
 .tip{position:absolute;z-index:3;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgb(0 0 0/.14);padding:9px 12px;font-size:12.5px;width:196px}.tip b{display:block;font-size:13px;margin-bottom:4px}.tip div{display:flex;justify-content:space-between;gap:10px}.tip div span:first-child{color:var(--mut)}
 #chart .hit{cursor:pointer}
-.fig{position:relative;height:400px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:330px;margin-top:10px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:6px}
 .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .bars{display:flex;flex-direction:column;gap:12px;margin-top:14px}
-.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:13px}
-.bar .tr{grid-column:1/-1}
-.bar>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar .tr{height:7px;background:var(--soft);border-radius:6px;overflow:hidden;display:flex}
-.bar .f1{background:var(--ok)}.bar .f2{background:var(--bar)}
+.bar{display:grid;grid-template-columns:minmax(0,215px) minmax(0,1fr) 28px;gap:12px;align-items:center;font-size:14px}
+.bar>span:first-child{line-height:1.3}
+.bar .tr{height:12px;display:flex;gap:2px}
+.f1{background:var(--vi)}.f2{background:var(--ch)}.f3{background:var(--pe)}.legend i.q{height:12px;border-radius:0}
 .bar .n{text-align:right;font-weight:600}
 .seg{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:14px 0 8px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;border-bottom:1px solid var(--line);padding:9px 12px;white-space:nowrap;background:var(--soft)}
-#tAna td{padding:11px 12px;vertical-align:middle}.mini{display:inline-block;width:64px;height:5px;border-radius:3px;background:var(--soft);vertical-align:middle;margin-right:10px;overflow:hidden}.mini i{display:block;height:100%;background:var(--ok)}
-.exec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0 16px}.exec .card span{font-size:12.5px;color:var(--mut)}.exec .card b{display:block;font-size:20px;font-weight:600;margin-top:4px}
+#tAna td{padding:11px 12px;vertical-align:middle}.mini{display:inline-block;width:64px;height:5px;border-radius:3px;background:var(--soft);vertical-align:middle;margin-right:10px;overflow:hidden}.mini i{display:block;height:100%;background:var(--ch)}#tAna .fora b{color:var(--vt)}#tAna .fora .mini i{background:var(--vi)}
 .sec{margin-bottom:4px}.sec h2+.note{margin-top:2px}
 td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
-td.nw,#tBase td:nth-child(9),#tBase td:nth-child(10),#tAna td:first-child{white-space:nowrap}td a{color:var(--gold2)}td.cm{min-width:320px;color:var(--ink)}
-#tBase td{line-height:1.4}
+td.nw,#tBase td:nth-child(9),#tBase td:nth-child(10),#tAna td:first-child{white-space:nowrap}td a{color:var(--vt)}td.cm{min-width:320px;color:var(--ink)}
+#tBase{background:var(--panel)}#tBase td{line-height:1.4}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px}
 .toolbar label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
 .toolbar select,.toolbar input,.dec select,.dec input{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px}
 .btn{min-height:36px;padding:6px 14px;font-size:13.5px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500}
-.btn.pri{background:var(--green);border-color:var(--green);color:#fff}
-.btn.gold{background:var(--gold);border-color:var(--gold);color:#1F2A23}
+.btn.pri{background:var(--vi);border-color:var(--vi);color:#fff}
+.btn.gold{background:#3F444A;border-color:#3F444A;color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:2px solid var(--vt);outline-offset:2px}
 .q{display:flex;flex-direction:column;gap:8px}
-.it{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;padding:14px 18px}
+.it{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--pe);border-radius:10px;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start;padding:14px 18px}
 .it .l{display:flex;flex-direction:column;gap:4px}
-.it.Mantida{border-left-color:var(--ok)}.it.Expurgada{border-left-color:var(--gold)}
+.it.Mantida{border-left-color:var(--ch)}.it.Expurgada{border-left-color:var(--vi)}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:12px;color:var(--mut)}
 .who{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.who b{font-weight:600;font-size:14px}.who span{font-size:12px;color:var(--mut)}
-.meta a{color:var(--gold2)}
-.nota{display:inline-flex;gap:6px}.nota b{display:inline-block;padding:0 7px;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:600}.nota b.low{background:light-dark(#F6E3DE,#3a2622);color:var(--warn)}
+.meta a{color:var(--vt)}
+.nota{display:inline-flex;gap:6px}.nota b{display:inline-block;padding:0 7px;border-radius:6px;background:var(--soft);color:var(--ink);font-weight:600}.nota b.low{background:light-dark(#F0D9DE,#4D2933);color:var(--warn)}
 .com{font-size:13.5px;white-space:pre-wrap;line-height:1.45}.com.cut{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.more{align-self:center;background:none;border:0;color:var(--gold2);padding:0;cursor:pointer;font-size:12.5px}
+.more{align-self:center;background:none;border:0;color:var(--vt);padding:0;cursor:pointer;font-size:12.5px}
 .nocom{color:var(--warn);font-weight:500;font-size:13px}
 .sug{background:var(--soft);border-radius:8px;padding:5px 10px;margin-top:2px;align-self:flex-start;max-width:100%;font-size:12.5px;display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.sug .note{font-size:12px}
 .chip{display:inline-block;padding:0 8px;border-radius:20px;font-size:11.5px;font-weight:600;border:1px solid currentColor}
-.c-at{color:var(--ok)}.c-out{color:var(--gold2)}.c-rev{color:var(--warn)}
+.c-at{color:var(--ch)}.c-out{color:var(--vt)}.c-rev{color:var(--mut)}
 .dec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) auto;gap:8px 14px;align-items:end;background:var(--soft);border-radius:10px;padding:12px 14px}
 .dec .cap{grid-column:1/-1;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 .dec label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut)}
 .dec input{min-height:36px}
 .sw{display:flex;gap:8px}.sw button{min-width:96px}
-.sw button.on.keep{background:var(--green);border-color:var(--green);color:#fff}
-.sw button.on.purge{background:var(--gold);border-color:var(--gold);color:#1F2A23}
+.sw button.on.keep{background:#3F444A;border-color:#3F444A;color:#fff}
+.sw button.on.purge{background:var(--vi);border-color:var(--vi);color:#fff}
 .done{font-size:12px;color:var(--mut);grid-column:1/-1}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;background:var(--panel)}
-.drop.hot{border-color:var(--gold)}
+.drop.hot{border-color:var(--vt)}
 .steps{margin:0;padding-left:20px}.steps li{margin:6px 0}
-.prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:12px 0}.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .3s}
+.prog{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin:12px 0}.prog i{display:block;height:100%;background:var(--vt);width:0;transition:width .3s}
 .status{font-size:13px;color:var(--mut);margin-top:6px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal.on{display:flex}.modal .card{max-width:460px}
 .empty{padding:40px 10px;text-align:center;color:var(--mut)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
+/* números em EB Garamond */
+.kpi b,.lado b,#chart text,.bar .n,#tMes td,#tAna td.r,#tBase td.r,.nota b{font-family:"EB Garamond",Garamond,Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.kpi b{font-size:30px}.lado b{font-size:58px;letter-spacing:-.01em}.bar .n,#tMes td,#tAna td.r,#tBase td.r{font-size:14px}.nota b{font-size:13px}
 .agbar{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .bar2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px 28px;align-items:end}
 .grp>label,.grp>.lab{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:160px}
 .stline{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:12.5px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
-.stline .warn{color:var(--warn)}.linkbtn{background:none;border:0;padding:0;color:var(--gold2);cursor:pointer;font-size:12.5px;text-decoration:underline}
+.stline .warn{color:var(--warn)}.linkbtn{background:none;border:0;padding:0;color:var(--vt);cursor:pointer;font-size:12.5px;text-decoration:underline}
 .agcfg{padding:12px 16px}
 .kbg{margin-top:10px}.kbg h4{font-size:12px;color:var(--mut);margin:0 0 4px;font-weight:600}.kbi{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}.kbi p{margin:0;flex:1}.kbi textarea{flex:1}.kbi .acts{display:flex;gap:10px;flex:none}
 .teach{background:var(--soft);border-radius:8px;padding:10px 12px;margin-top:10px}.teach textarea{width:100%;min-height:60px}.agcfg summary{cursor:pointer;font-weight:600;font-size:14px}
 .cfg3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:12px}
 .agcfg textarea{width:100%;min-height:140px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13px;resize:vertical}
 .fld{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 9px;min-height:36px;font-size:13.5px;width:100%}
-.iad{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}.iad summary{cursor:pointer;color:var(--gold2);font-weight:600;font-size:13px}.iad[open]{padding-bottom:12px}.iad[open] summary{margin-bottom:8px}
+.iad{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:13.5px}.iad summary{cursor:pointer;color:var(--vt);font-weight:600;font-size:13px}.iad[open]{padding-bottom:12px}.iad[open] summary{margin-bottom:8px}
 .res{display:flex;flex-direction:column;gap:12px}
 .vd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:4px 0 8px}
-.vd .big{font-family:"Cormorant Garamond",serif;font-size:24px;font-weight:600}
-.ev{border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:6px 0;font-size:13px}.ev b{font-size:12px;color:var(--mut);font-weight:600;display:block}
+.vd .big{font-size:21px;font-weight:600}
+.ev{border-left:3px solid var(--vt);padding:2px 0 2px 10px;margin:6px 0;font-size:13px}.ev b{font-size:12px;color:var(--mut);font-weight:600;display:block}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:8px}
 .cols ul{margin:4px 0 0;padding-left:18px;font-size:13px}
 .chat{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}
@@ -139,24 +138,22 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (pointer:coarse){.btn,.toolbar select,.toolbar input,.dec select,.dec input,.top select{min-height:44px}}
 @media(max-width:1200px){.g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g3>:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.main{grid-column:1/-1}.grid2,.g21,.g3,.it{grid-template-columns:minmax(0,1fr)}.dec{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dec>input,.sw{grid-column:1/-1}.sw button{flex:1}.g3>:last-child{grid-column:auto}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.evo{grid-template-columns:minmax(0,1fr)}.kpi{padding:12px 8px}.grid2,.g21,.g3,.it{grid-template-columns:minmax(0,1fr)}.dec{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.dec>input,.sw{grid-column:1/-1}.sw button{flex:1}.g3>:last-child{grid-column:auto}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}.dec{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="top band"><div class="wrap">
-  <div class="brand">Tania Bulhões · Customer Experience · Análise CSAT</div>
   <div class="hrow"><div>
+  <div class="brand">Tania Bulhões · Customer Experience</div>
   <h1 id="title">Carregando a base…</h1>
-  <div class="sub" id="subtitle">CSAT = % de notas 4 e 5 na satisfação com o atendimento. O ajustado retira as avaliações expurgadas (não relacionadas ao atendimento).</div>
   </div>
   <div class="filters">
     <label>Período<select id="fPer"></select></label>
     <label>Canal<select id="fCan"><option value="">Todos</option><option>WhatsApp</option><option>E-mail</option></select></label>
     <label>Analista<select id="fAna"><option value="">Todos</option></select></label>
   </div></div>
-  <div class="kpis" id="kpis"></div>
 </div></header>
 <nav class="tabs"><div class="wrap">
   <a href="#indicadores" data-v="indicadores">Indicadores</a>
@@ -170,28 +167,34 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 
 <main>
 <section class="view band" id="v-indicadores"><div class="wrap">
-  <div class="sec"><h2>Visão executiva</h2><div class="note">Desempenho, impacto das avaliações negativas e oportunidades de melhoria.</div></div>
-  <div class="exec" id="exec"></div>
-  <div class="card">
-    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px">
-      <div><h3>Evolução mensal do CSAT</h3><div class="note" id="gRes"></div></div>
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px"><div class="legend" style="margin:0"><span><i style="background:var(--ok);height:3px"></i>CSAT ajustado (sem expurgos)</span><span><i style="background:repeating-linear-gradient(90deg,var(--gold2) 0 4px,transparent 4px 7px)"></i>CSAT total</span><span><i style="background:var(--mut);height:1px"></i>Meta 90%</span></div>
-      <select class="fld" id="gAno" style="width:auto" aria-label="Ano do gráfico"><option value="">Todos os anos</option></select></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card evo">
+    <div class="lado" id="lado"></div>
+    <div>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:8px 16px">
+        <div><h3 id="gTit">Evolução mensal do CSAT</h3><div class="note" id="gRes"></div></div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px"><div class="legend" style="margin:0"><span><i style="background:var(--vt)"></i>CSAT ajustado</span><span><i style="background:repeating-linear-gradient(90deg,var(--mut) 0 4px,transparent 4px 7px)"></i>CSAT total</span><span><i style="background:repeating-linear-gradient(90deg,var(--ink) 0 5px,transparent 5px 8px)"></i>Meta 90%</span></div>
+        <select class="fld" id="gAno" style="width:auto" aria-label="Ano do gráfico e da tabela"><option value="">Todos os anos</option></select></div>
+      </div>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="CSAT mensal ajustado e total"></svg><div class="tip" id="gTip" hidden></div></div>
     </div>
-    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="CSAT mensal ajustado e total, com o volume de respostas de cada mês"></svg><div class="tip" id="gTip" hidden></div></div>
+  </div>
+  <div class="card" style="margin-top:16px;padding:0;overflow:hidden">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;padding:16px 16px 12px"><h3 style="margin:0" id="mTitulo">Resultado mês a mês</h3><div class="legend" style="margin:0"><span><i class="q" style="background:light-dark(#D3D8DD,#4A4F55)"></i>Na meta</span><span><i class="q" style="background:light-dark(#E9C3CB,#7A3F4E)"></i>Abaixo de 90%</span></div></div>
+    <div class="scroll"><table class="mm" id="tMes"></table></div>
   </div>
   <div class="grid2" style="margin-top:16px">
-    <div class="card"><h3>Áreas responsáveis</h3><div class="note">Negativas por área. Verde: classificação validada; dourado: sugestão ainda pendente de validação.</div><div class="bars" id="barArea"></div></div>
-    <div class="card"><h3>Causas das negativas</h3><div class="note">Mesma regra de cores das áreas.</div><div class="bars" id="barCausa"></div></div>
+    <div class="card"><h3>Área responsável das negativas</h3><div class="legend"><span><i class="q f1"></i>Expurgada</span><span><i class="q f2"></i>Mantida</span><span><i class="q f3"></i>Pendente (sugestão)</span></div><div class="bars" id="barArea"></div></div>
+    <div class="card"><h3>Causa das negativas classificadas</h3><div class="legend"><span><i class="q f1"></i>Expurgada</span><span><i class="q f2"></i>Mantida</span><span id="cInfo"></span></div><div class="bars" id="barCausa"></div></div>
   </div>
-    <div class="card" style="margin-top:16px"><h3>Por analista</h3><div class="note">Analista do ticket avaliado.</div>
-      <div class="scroll"><table class="stack" id="tAna"></table></div></div>
-  </div>
+  <div class="card" style="margin-top:16px"><h3>Por analista</h3><div class="note" style="margin-bottom:8px">Analista do ticket avaliado.</div>
+    <div class="scroll"><table class="stack" id="tAna"></table></div></div>
+  <p class="note" style="margin:14px 0 0">CSAT = % de notas 4 e 5 na satisfação com o atendimento. O ajustado retira as avaliações expurgadas (não relacionadas ao atendimento).</p>
 </div></section>
 
 <section class="view band" id="v-classificacao"><div class="wrap">
   <div class="toolbar">
-    <label>Situação<select id="qSt"><option value="Pendente">Pendentes</option><option value="">Todas</option><option>Mantida</option><option>Expurgada</option></select></label>
+    <label>Situação<select id="qSt"><option value="Pendente">Pendentes</option><option value="">Todas</option><option>Mantida</option><option>Expurgada</option><option value="semclasse">Sem área ou causa</option></select></label>
     <label>Comentário<select id="qCom"><option value="">Com e sem</option><option value="1">Com comentário</option><option value="0">Sem comentário (ação humana)</option></select></label>
     <label>Relação sugerida<select id="qRel"><option value="">Todas</option><option>Atendimento</option><option>Ambos</option><option>Outra área</option><option>Avaliação incorreta</option><option>Revisar</option><option>Sem comentário</option></select></label>
     <label>Buscar<input id="qTxt" type="search" placeholder="cliente, ticket, texto"></label>
@@ -251,10 +254,11 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
     <ol class="steps">
       <li>O painel busca sozinho as avaliações do <b>Índice WhatsApp</b> e do <b>Índice e-mail</b>. Não é preciso exportar Excel.</li>
       <li>Se uma avaliação mudar na Amplifique.me, ela muda aqui também.</li>
+      <li>O que você classificar no <b>app Avaliações</b> (Manter ou Expurgar, área responsável, causa e observação) aparece aqui sozinho.</li>
       <li>Se você <b>expurgar na Amplifique.me</b>, a avaliação sai do CSAT ajustado, mas o registro continua aqui como <b>Expurgada</b>.</li>
       <li>As notas 1 a 3 novas entram na <b>Classificação</b> com a sugestão de relação, área e causa.</li>
     </ol>
-    <p class="note">Antes de expurgar uma avaliação que acabou de chegar, clique em <b>Atualizar agora</b>. Só dá para guardar o que o painel já buscou.</p>
+    <p class="note">Mesmo que a avaliação saia da Amplifique.me logo depois de chegar, ela entra no histórico, porque o painel também lê o que o app Avaliações recebeu.</p>
     <p class="note" id="stoNote"></p>
   </div>
   <details class="card agcfg" style="grid-column:1/-1">
@@ -279,11 +283,16 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 {
-const AREAS=['Customer Experience','Logística','Política de Trocas e Devoluções','Loja Física','Usuário Final','Política Comercial','Supply','Digital (E-commerce/Site)','Consultora Digital','Desenvolvimento & Produto','Novos Negócios','Marketing & CRM','Financeiro','Sistemas & TI','Projetos & Expansão','Restaurante Leila','RH','Importação','Outros'];
+/* Área → causas: a mesma lista do app Avaliações */
+const LISTA={'Consultora Digital':['Falta de Retorno'],'CRM':['Comunicações & Campanhas'],'Customer Experience':['Atendimento','Recusa de Troca'],'Desenvolvimento & Produto':['Performance do Produto','Qualidade do Produto'],'Digital':['Campanhas Promocionais','Navegabilidade Site','Problemas com Pagamento','Suspeita de Fraude'],'Financeiro':['Estorno/Reembolso','Falta de Retorno'],'Importação':['Falta de Retorno'],'Logística':['Atraso no Atendimento do Pedido','Falta de embalagem para presente','Problemas na Entrega'],'Loja Física':['Falta de Retorno','Falta de Retorno - Outlet','Loja Física'],'Marketing':['Falta de Retorno'],'Novos Negócios':['Falta de Retorno'],'Política Comercial':['Coleção Abelha - Descontinuada','Condição de Pagamento','Cupom de Desconto','Produto Descontinuado','Tania Pele - Descontinuado'],'Política de Trocas e Devoluções':['Coleção Colmeia','Fora do Prazo para Troca','Política de Troca'],'Projetos & Expansão':['Falta de Retorno'],'Restaurante Leila':['Restaurante Leila'],'RH':['Plataforma Gupy'],'Sistema':['Falha na Comunicação','Sistema'],'Supply':['Indisponibilidade de Produto','Pré-venda'],'Usuário Final':['Avaliação Incorreta','Compra Não Realizada','Contato Sem Interação','Mau Uso (quebra de produto)','Usuário']};
+/* nomes antigos do painel → nome da lista do app */
+const NOMES={'Digital (E-commerce/Site)':'Digital','Sistemas & TI':'Sistema','Embalagem de Presente':'Falta de embalagem para presente','Produto Descontinuado/Reposição':'Produto Descontinuado'};
+const nome=x=>NOMES[x]||x||null;
+const AREAS=[...Object.keys(LISTA),'Marketing & CRM','Outros'];
 const CAUSAS_AT=['Falta de Retorno','Demora no Atendimento','Falha na Condução do Atendimento','Falha na Comunicação'];
-const CAUSAS=[...CAUSAS_AT,'Atraso na Entrega','Problemas na Entrega','Avaria no Transporte','Pedido Incompleto/Divergente','Embalagem de Presente','Política de Troca','Fora do Prazo para Troca','Estorno/Reembolso','Qualidade do Produto','Performance do Produto','Produto Descontinuado/Reposição','Indisponibilidade de Produto','Pré-venda','Atendimento em Loja Física','Navegabilidade Site','Alteração/Cancelamento de Pedido','Pagamento/Antifraude','Condição de Pagamento','Cupom/Promoções/Brinde','Avaliação Incorreta','Erro do Cliente','Contato Sem Interação','Fora de Escopo','Teste','Não identificado'];
+const CAUSAS=[...new Set([...CAUSAS_AT,...Object.values(LISTA).flat(),'Atraso na Entrega','Problemas na Entrega','Avaria no Transporte','Pedido Incompleto/Divergente','Política de Troca','Fora do Prazo para Troca','Estorno/Reembolso','Qualidade do Produto','Performance do Produto','Indisponibilidade de Produto','Pré-venda','Atendimento em Loja Física','Navegabilidade Site','Alteração/Cancelamento de Pedido','Pagamento/Antifraude','Condição de Pagamento','Cupom/Promoções/Brinde','Avaliação Incorreta','Erro do Cliente','Contato Sem Interação','Fora de Escopo','Teste','Não identificado'])];
 const RELS=['Atendimento','Ambos','Outra área','Avaliação incorreta','Revisar'];
-const TKAREA={'e-commerce':'Digital (E-commerce/Site)','logística':'Logística','loja_física':'Loja Física','comercial_':'Consultora Digital','duvidas_diversas':'Customer Experience','desenvolvimento':'Desenvolvimento & Produto','usuário':'Usuário Final','lista_de_casamento_':'Digital (E-commerce/Site)','rh':'RH','novos_negócios':'Novos Negócios','restaurante':'Restaurante Leila','serviços_diversos_':'Outros','tecnologia':'Sistemas & TI','outros_departamentos':'Outros','marketing':'Marketing & CRM','reclame_aqui_':'Customer Experience'};
+const TKAREA={'e-commerce':'Digital','logística':'Logística','loja_física':'Loja Física','comercial_':'Consultora Digital','duvidas_diversas':'Customer Experience','desenvolvimento':'Desenvolvimento & Produto','usuário':'Usuário Final','lista_de_casamento_':'Digital','rh':'RH','novos_negócios':'Novos Negócios','restaurante':'Restaurante Leila','serviços_diversos_':'Outros','tecnologia':'Sistema','outros_departamentos':'Outros','marketing':'Marketing & CRM','reclame_aqui_':'Customer Experience'};
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const ZD='https://taniabulhoessuporte.zendesk.com/agent/tickets/';
 const $=id=>document.getElementById(id);
@@ -368,7 +377,7 @@ function enqueue(path,fn){const p=(queues[path]||Promise.resolve()).then(fn,fn);
 const NOMELS='tb-csat-nome';
 function myName(){try{return localStorage.getItem(NOMELS)||''}catch(e){return ''}}
 function meuId(){return uid||myName()||null}
-const REQ_VERSAO=7;let syncSt='',syncAt=null,scriptVer=null,syncErr='';
+const REQ_VERSAO=9;let syncSt='',syncAt=null,scriptVer=null,syncErr='';
 function setSync(st){syncSt=st;if(st==='ok')syncAt=new Date();renderSync()}
 function shPost(obj){
   setSync('salvando');
@@ -460,8 +469,10 @@ function mergeAmp(){
 }
 function decOf(r){if(r.rem){const d=(DEC[r.m]&&DEC[r.m][r.k])||r.d0||{};return {...d,st:'Expurgada'}}const d=DEC[r.m]&&DEC[r.m][r.k];if(d)return d.st?d:null;return r.d0||null}
 function stOf(r){if(r.rem)return 'Expurgada';if(r.n1>=4)return 'Positiva';const d=decOf(r);return d?d.st:'Pendente'}
-function areaOf(r){const d=decOf(r);return (d&&d.area)||(r.ai&&r.ai.area)||null}
-function causaOf(r){const d=decOf(r);return (d&&d.causa)||(r.ai&&r.ai.causa)||null}
+function areaOf(r){const d=decOf(r);return nome((d&&d.area)||(r.ai&&r.ai.area))}
+function causaOf(r){const d=decOf(r);return nome((d&&d.causa)||(r.ai&&r.ai.causa))}
+/* decidida (mantida ou expurgada) sem área ou sem causa confirmada */
+function semClasse(r){if(r.n1>3)return false;const d=decOf(r);return !!(d&&d.st)&&!(d.area&&d.causa)}
 
 function filtered(){
   const p=$('fPer').value,c=$('fCan').value,a=$('fAna').value;
@@ -484,75 +495,85 @@ function fillFilters(){
 function render(){
   if(!ROWS.length)return;
   const rs=filtered(),k=csat(rs),per=$('fPer').selectedOptions[0]?.textContent||'';
-  $('title').textContent=k.t?`CSAT ajustado ${per}: ${fmtP(k.aj)}`:`Sem respostas em ${per}`;
-  $('kpis').innerHTML=`<div class="kpi main"><span>CSAT ajustado</span><b>${fmtP(k.aj)}</b><i>sem ${fmtN(k.exp)} expurgadas</i></div>
-   <div class="kpi"><span>CSAT total</span><b>${fmtP(k.tot)}</b><i>todas as respostas</i></div>
-   <div class="kpi"><span>Respostas</span><b>${fmtN(k.t)}</b><i>${fmtN(k.neg)} com nota 1 a 3</i></div>
+  $('title').textContent='Análise CSAT';
+  const neg=rs.filter(r=>r.n1<=3),man=neg.filter(r=>stOf(r)==='Mantida').length;
+  $('kpis').innerHTML=`<div class="kpi"><span>Respostas</span><b>${fmtN(k.t)}</b><i>${fmtN(k.neg)} com nota 1 a 3</i></div>
    <div class="kpi"><span>Expurgadas</span><b>${fmtN(k.exp)}</b><i>${fmtP(pct(k.exp,k.neg))} das negativas</i></div>
-   <div class="kpi pend" id="kPend" role="button" tabindex="0"><span>Pendentes</span><b>${fmtN(k.pend)}</b><i>aguardando classificação</i></div>`;
+   <div class="kpi"><span>Mantidas</span><b>${fmtN(man)}</b><i>${man===1?'entra':'entram'} no CSAT</i></div>
+   <button type="button" class="kpi pend" id="kPend"><span>Pendentes</span><b>${fmtN(k.pend)}</b><i>aguardando classificação</i></button>
+   <div class="kpi"><span>Sem comentário</span><b>${fmtN(neg.filter(r=>!r.com).length)}</b><i>das ${fmtN(k.neg)} negativas</i></div>`;
+  $('lado').innerHTML=k.t?`<b aria-label="CSAT de ${esc(per)}: ${fmtP(k.aj)}">${fmtP(k.aj)}</b>`:'<p>Sem respostas neste filtro.</p>';
   $('kPend').onclick=()=>{$('qSt').value='Pendente';location.hash='classificacao'};
   $('bPend').textContent=fmtN(k.pend);
   renderInd(rs);renderQueue(rs);renderBase(rs);if(typeof renderAg==='function'&&$('agRes'))renderAg();
 }
 
 function bars(el,counts,total){
-  const ent=Object.entries(counts).sort((a,b)=>(b[1][0]+b[1][1])-(a[1][0]+a[1][1]));
-  if(!ent.length){el.innerHTML='<div class="empty">Sem negativas no período.</div>';return}
-  const mx=Math.max(...ent.map(e=>e[1][0]+e[1][1]));
-  el.innerHTML=ent.map(([n,[a,b]])=>`<div class="bar"><span title="${esc(n)}">${esc(n)}</span><span class="n">${a+b}</span><div class="tr"><i class="f1" style="width:${100*a/mx}%"></i><i class="f2" style="width:${100*b/mx}%"></i></div></div>`).join('');
+  const som=l=>l[0]+l[1]+l[2],ent=Object.entries(counts).sort((a,b)=>som(b[1])-som(a[1])||a[0].localeCompare(b[0]));
+  if(!ent.length){el.innerHTML='<div class="empty">Nada a mostrar neste filtro.</div>';return}
+  const mx=Math.max(...ent.map(e=>som(e[1])));
+  el.innerHTML=ent.map(([n,l])=>`<div class="bar"><span title="${esc(n)}">${esc(n)}</span><div class="tr">${l.map((v,i)=>v?`<i class="f${i+1}" style="width:${100*v/mx}%" title="${['Expurgada','Mantida','Pendente'][i]}: ${v}"></i>`:'').join('')}</div><span class="n">${som(l)}</span></div>`).join('');
 }
 function renderInd(rs){
-  const neg=rs.filter(r=>r.n1<=3),kk=csat(rs),cls=neg.filter(r=>stOf(r)!=='Pendente').length;
-  const imp=kk.aj!=null&&kk.tot!=null?kk.aj-kk.tot:0;
-  $('exec').innerHTML=`<div class="card"><span>Impacto dos expurgos</span><b>${(imp>0?'+':'')+imp.toFixed(1).replace('.',',')} p.p.</b></div>
-   <div class="card"><span>Negativas classificadas</span><b>${fmtP(neg.length?pct(cls,neg.length):0)}</b></div>
-   <div class="card"><span>Negativas sem comentário</span><b>${fmtN(neg.filter(r=>!r.com).length)}</b></div>`;
-  const ar={},ca={};
-  neg.forEach(r=>{const s=stOf(r),i=s==='Pendente'?1:0,a=areaOf(r)||'Não definida',c=causaOf(r)||'Não definida';
-    (ar[a]=ar[a]||[0,0])[i]++;(ca[c]=ca[c]||[0,0])[i]++});
+  const neg=rs.filter(r=>r.n1<=3),ar={},ca={};let cc=0,cd=0;
+  neg.forEach(r=>{const s=stOf(r),i=s==='Pendente'?2:s==='Mantida'?1:0,a=areaOf(r)||'Não definida';
+    (ar[a]=ar[a]||[0,0,0])[i]++;if(i<2){const d=decOf(r),c=nome(d&&d.causa);cc++;if(c)cd++;(ca[c||'Não definida']=ca[c||'Não definida']||[0,0,0])[i]++}});
+  $('cInfo').textContent=cc?`${cd} de ${cc} com causa definida`:'';
   bars($('barArea'),ar);bars($('barCausa'),ca);
   const by={};rs.forEach(r=>{(by[r.a||'—']=by[r.a||'—']||[]).push(r)});
   $('tAna').innerHTML='<thead><tr><th>Analista</th><th class="r">Respostas</th><th class="r">CSAT total</th><th class="r">CSAT ajustado</th><th class="r">Mantidas</th><th class="r">Expurgadas</th><th class="r">Pendentes</th></tr></thead><tbody>'+
    Object.entries(by).sort((a,b)=>b[1].length-a[1].length).map(([a,l])=>{const k=csat(l),m=l.filter(r=>stOf(r)==='Mantida').length;
-   return `<tr><td>${esc(a)}</td><td class="r">${k.t}</td><td class="r">${fmtP(k.tot)}</td><td class="r"><span class="mini"><i style="width:${k.aj||0}%"></i></span><b>${fmtP(k.aj)}</b></td><td class="r">${m}</td><td class="r">${k.exp}</td><td class="r">${k.pend}</td></tr>`}).join('')+'</tbody>';
+   return `<tr><td>${esc(a)}</td><td class="r">${k.t}</td><td class="r">${fmtP(k.tot)}</td><td class="r${k.aj<META?' fora':''}"><span class="mini"><i style="width:${k.aj||0}%"></i></span><b>${fmtP(k.aj)}</b></td><td class="r">${m}</td><td class="r">${k.exp}</td><td class="r">${k.pend}</td></tr>`}).join('')+'</tbody>';
   drawChart();
 }
 
 const chartSvg=$('chart');
 const META=90;
+const MEXT=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+function tabelaMes(data,hoje,ano){
+  const l=ano?data:data.slice(-12),n1=v=>v==null?'—':v.toFixed(1).replace('.',',');
+  $('mTitulo').textContent='Resultado mês a mês'+(l.length&&l[0].m.slice(0,4)===l[l.length-1].m.slice(0,4)?', '+l[0].m.slice(0,4):'');
+  const lin=(t,f)=>`<tr><th scope="row">${t}</th>${l.map(d=>`<td>${f(d)}</td>`).join('')}</tr>`;
+  $('tMes').innerHTML=`<thead><tr><th scope="col">Indicador</th>${l.map(d=>`<th scope="col">${mLab(d.m)}${d.m===hoje?'*':''}</th>`).join('')}</tr></thead><tbody>`+
+    lin('CSAT ajustado',d=>`<span class="c${d.aj<META?' f':''}">${n1(d.aj)}</span>`)+lin('CSAT total',d=>n1(d.tot))+
+    lin('Ganho com expurgos (p.p.)',d=>{const g=(d.aj??0)-(d.tot??0);return Math.abs(g)<.05?'0':n1(g)})+
+    lin('Respostas',d=>fmtN(d.t))+lin('Expurgadas',d=>fmtN(d.exp))+lin('Pendentes',d=>d.pend>15?`<span class="al">${fmtN(d.pend)}</span>`:fmtN(d.pend))+'</tbody>';
+}
 function drawChart(){
   const c=$('fCan').value,a=$('fAna').value,sel=$('fPer').value,ano=$('gAno').value;
   const rs=ROWS.filter(r=>(!c||canalKey(r.c)===c)&&(!a||r.a===a));
   const by={};rs.forEach(r=>(by[r.m]=by[r.m]||[]).push(r));
   const data=Object.keys(by).sort().filter(m=>by[m].length>=5&&m.startsWith(ano)).map(m=>({m,...csat(by[m])}));
   $('gTip').hidden=true;
+  const ag0=new Date();tabelaMes(data,ag0.getFullYear()+'-'+String(ag0.getMonth()+1).padStart(2,'0'),ano);
   const W=chartSvg.clientWidth,H=chartSvg.clientHeight;if(!W)return;
   if(!data.length){chartSvg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="13" fill="var(--mut)">Sem meses com 5 respostas ou mais neste filtro.</text>`;$('gRes').textContent='';return}
   const agora=new Date(),hoje=agora.getFullYear()+'-'+String(agora.getMonth()+1).padStart(2,'0');
   const fechados=data.filter(d=>d.m!==hoje),acima=fechados.filter(d=>d.aj!=null&&d.aj>=META).length;
   $('gRes').textContent=fechados.length?`${acima} de ${fechados.length} ${fechados.length===1?'mês fechado':'meses fechados'} na meta de ${META}% (CSAT ajustado).`:'Mês em andamento.';
+  let q=data.length;while(q>0&&data[q-1].aj!=null&&data[q-1].aj>=META)q--;
+  const de=data[q];$('gTit').textContent=data.length-q>=3?(q===0?'Todos os meses ficaram na meta':`Desde ${MEXT[+de.m.slice(5)-1]}${de.m.slice(0,4)===data[data.length-1].m.slice(0,4)?'':' de '+de.m.slice(0,4)}, todos os meses ficaram na meta`):'Evolução mensal do CSAT';
   const vals=data.flatMap(d=>[d.tot,d.aj]).filter(v=>v!=null);
   const lo=Math.max(0,Math.min(80,Math.floor((Math.min(...vals)-1)/5)*5)),hi=100,passo=hi-lo>40?20:hi-lo>25?10:5;
   // duas faixas separadas: CSAT em cima, volume embaixo
-  const L=44,R=14,T=22,B=26,vh=62,gap=40,pw=W-L-R,ph=H-T-B-vh-gap,step=pw/data.length,v0=H-B;
-  const x=i=>L+step*(i+.5),y=v=>T+ph*(1-(v-lo)/(hi-lo)),vmax=Math.max(...data.map(d=>d.t));
-  const cada=Math.max(1,Math.ceil(46/step)),bw=Math.min(step*.55,44);
+  const L=44,R=14,T=22,B=26,pw=W-L-R,ph=H-T-B-8,step=pw/data.length,v0=H-B;
+  const x=i=>L+step*(i+.5),y=v=>T+ph*(1-(v-lo)/(hi-lo));
+  const cada=Math.max(1,Math.ceil(46/step));
   const mostra=(d,i)=>(data.length-1-i)%cada===0;
   const tx=(X,Y,t,o='')=>`<text x="${X}" y="${Y}" font-size="11.5" fill="var(--mut)" ${o}>${t}</text>`;
   let s='';
-  data.forEach((d,i)=>{if(d.m===sel)s+=`<rect x="${x(i)-step/2}" y="${T-14}" width="${step}" height="${v0-T+14}" rx="6" fill="var(--soft)"/>`});
+  data.forEach((d,i)=>{if(d.m===sel)s+=`<rect x="${x(i)-step/2}" y="${T-4}" width="${step}" height="${v0-T+4}" rx="6" fill="var(--soft)"/>`});
   for(let v=hi;v>=lo;v-=passo)s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/>`+tx(L-8,y(v)+4,v+'%','text-anchor="end"');
-  s+=`<line x1="${L}" x2="${W-R}" y1="${y(META)}" y2="${y(META)}" stroke="var(--mut)" stroke-width="1.2"/>`;
-  s+=tx(L,v0-vh-17,'Respostas por mês')+`<line x1="${L}" x2="${W-R}" y1="${v0}" y2="${v0}" stroke="var(--line)"/>`;
-  data.forEach((d,i)=>{const bh=Math.max(2,vh*d.t/vmax),r=Math.min(4,bh),X=x(i)-bw/2,Y=v0-bh;
-    s+=`<path d="M${X},${v0}V${Y+r}q0,${-r} ${r},${-r}h${bw-2*r}q${r},0 ${r},${r}V${v0}z" fill="var(--bar)" opacity=".55"/>`;
-    if(mostra(d,i))s+=tx(x(i),Y-4,fmtN(d.t),'text-anchor="middle"')+tx(x(i),H-8,mLab(d.m)+(d.m===hoje?'*':''),`text-anchor="middle"${d.m===sel?' font-weight="700"':''}`)});
+  s+=`<line x1="${L}" x2="${W-R}" y1="${y(META)}" y2="${y(META)}" stroke="var(--ink)" stroke-width="1.3" stroke-dasharray="5 4"/>`;
+  data.forEach((d,i)=>{
+    if(mostra(d,i))s+=tx(x(i),H-8,mLab(d.m)+(d.m===hoje?'*':''),`text-anchor="middle"${d.m===sel?' font-weight="700"':''}`)});
   const path=k=>{let on=false;return data.map((d,i)=>{if(d[k]==null){on=false;return ''}const p=(on?'L':'M')+x(i)+','+y(d[k]);on=true;return p}).join('')};
-  s+=`<path d="${path('tot')}" fill="none" stroke="var(--gold2)" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/><path d="${path('aj')}" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const cj=data.map((d,i)=>[d,i]).filter(z=>z[0].aj!=null);if(cj.length)s+=`<path d="M${x(cj[0][1])},${y(lo)}${cj.map(([d,i])=>`L${x(i)},${y(d.aj)}`).join('')}L${x(cj[cj.length-1][1])},${y(lo)}z" fill="var(--vi)" opacity=".1"/>`;
+  s+=`<path d="${path('tot')}" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-dasharray="4 4" stroke-linejoin="round"/><path d="${path('aj')}" fill="none" stroke="var(--vt)" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>`;
   data.forEach((d,i)=>{if(d.aj==null)return;const an=d.m===hoje;
-    s+=`<circle cx="${x(i)}" cy="${y(d.aj)}" r="${d.m===sel?5.5:4.5}" fill="${an?'var(--panel)':'var(--ok)'}" stroke="${an?'var(--ok)':'var(--panel)'}" stroke-width="2"/>`;
-    if(mostra(d,i))s+=`<text x="${x(i)}" y="${y(d.aj)-11}" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--ink)" stroke="${d.m===sel?'var(--soft)':'var(--panel)'}" stroke-width="4" paint-order="stroke">${fmtP(d.aj)}</text>`});
-  if(data.some(d=>d.m===hoje))s+=tx(W-R,v0-vh-17,'* mês em andamento','text-anchor="end"');
+    s+=`<circle cx="${x(i)}" cy="${y(d.aj)}" r="${d.m===sel?5.5:4.5}" fill="var(--vt)" stroke="var(--panel)" stroke-width="2"/>`;
+    if(mostra(d,i))s+=`<text x="${x(i)}" y="${y(d.aj)-11}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--vt)" stroke="${d.m===sel?'var(--soft)':'var(--panel)'}" stroke-width="4" paint-order="stroke">${fmtP(d.aj)}</text>`});
+  if(data.some(d=>d.m===hoje))s+=tx(W-R,11,'* mês em andamento','text-anchor="end"');
   s+=`<line id="gCur" y1="${T-8}" y2="${v0}" stroke="var(--mut)" stroke-width="1" visibility="hidden"/>`;
   data.forEach((d,i)=>{s+=`<rect class="hit" data-i="${i}" x="${x(i)-step/2}" y="0" width="${step}" height="${H}" fill="transparent"/>`});
   chartSvg.innerHTML=s;
@@ -571,12 +592,17 @@ const relCls=r=>r==='Atendimento'||r==='Ambos'?'c-at':r==='Outra área'||r==='Av
 const sugSt=rel=>rel==='Atendimento'||rel==='Ambos'?'Mantida':rel==='Outra área'||rel==='Avaliação incorreta'?'Expurgada':null;
 function qList(rs){
   const st=$('qSt').value,cm=$('qCom').value,rl=$('qRel').value,tx=$('qTxt').value.trim().toLowerCase();
-  return rs.filter(r=>r.n1<=3&&(!st||stOf(r)===st)&&(!cm||(cm==='1')===!!r.com)&&(!rl||(r.ai&&r.ai.rel)===rl)&&
+  return rs.filter(r=>r.n1<=3&&(!st||(st==='semclasse'?semClasse(r):stOf(r)===st))&&(!cm||(cm==='1')===!!r.com)&&(!rl||(r.ai&&r.ai.rel)===rl)&&
     (!tx||[r.cli,r.t,r.com,r.a].join(' ').toLowerCase().includes(tx))).reverse();
 }
 const opts=(list,v)=>'<option value="">—</option>'+list.map(o=>`<option${o===v?' selected':''}>${esc(o)}</option>`).join('');
+function optsCausa(area,v){
+  const da=LISTA[area]||[],o=CAUSAS.concat(v&&!CAUSAS.includes(v)?[v]:[]).filter(c=>!da.includes(c)).sort((a,b)=>a.localeCompare(b));
+  const li=l=>l.map(c=>`<option${c===v?' selected':''}>${esc(c)}</option>`).join('');
+  return '<option value="">—</option>'+(da.length?`<optgroup label="${esc(area)}">${li(da)}</optgroup><optgroup label="Outras causas">${li(o)}</optgroup>`:li(o));
+}
 function card(r){
-  const d=decOf(r),s=stOf(r),ai=r.ai||{},ia=(IA[r.t]&&IA[r.t].res)||{},area=(d&&d.area)||ia.area||ai.area||TKAREA[r.ra]||'',causa=(d&&d.causa)||ia.causa||ai.causa||'';
+  const d=decOf(r),s=stOf(r),ai=r.ai||{},ia=(IA[r.t]&&IA[r.t].res)||{},area=nome((d&&d.area)||ia.area||ai.area||TKAREA[r.ra])||'',causa=nome((d&&d.causa)||ia.causa||ai.causa)||'';
   const tk=/^\d+$/.test(r.t||'')?`<a href="${ZD}${r.t}" target="_blank" rel="noopener">Ticket #${esc(r.t)}</a>`:'';
   const long=(r.com||'').length>200;
   const who=d&&d.por?(IN_CLAUDE?`<span data-uid="${esc(d.por)}">${esc(NAMES[d.por]||'')}</span>`:`<span>por ${esc(d.por)}</span>`):'';
@@ -589,10 +615,11 @@ function card(r){
     ${ai.rel&&ai.rel!=='Sem comentário'?`<div class="sug"><span class="chip ${relCls(ai.rel)}">${esc(ai.rel)}</span><span>${esc(ai.res||'')}</span>${ai.src==='Claude'?'':`<span class="note">(${ai.src==='ticket'?'área do ticket':'palavras-chave'})</span>`}</div>`:''}</div>
     <div class="dec">
       <div class="cap">Decisão da análise</div>
-      <label>Área responsável<select data-f="area">${opts(AREAS,area)}</select></label>
-      <label>Causa<select data-f="causa">${opts(CAUSAS,causa)}</select></label>
+      <label>Área responsável<select data-f="area">${opts(AREAS.includes(area)||!area?AREAS:[...AREAS,area],area)}</select></label>
+      <label>Causa<select data-f="causa">${optsCausa(area,causa)}</select></label>
       <input data-f="obs" placeholder="Observação (opcional)" aria-label="Observação" value="${esc(d&&d.obs||'')}">
       ${r.rem?`<div class="done">Expurgada na Amplifique.me${r.rem==='antes'?'':' · percebido em '+esc(r.rem.slice(0,10).split('-').reverse().join('/'))}. O registro fica guardado aqui.</div>`:`<div class="sw"><button class="btn keep${s==='Mantida'?' on':''}" data-a="Mantida">Manter</button><button class="btn purge${s==='Expurgada'?' on':''}" data-a="Expurgada">Expurgar</button></div>`}
+      ${semClasse(r)?'<div class="done" style="color:var(--warn)">Falta confirmar a área responsável ou a causa.</div>':''}
       ${d&&!r.rem?`<div class="done">${s==='Mantida'?'Mantida':'Expurgada'}${d.em?' em '+esc(new Date(d.em).toLocaleDateString('pt-BR')):' (planilha)'} ${who} · <button class="more" data-a="undo">desfazer</button></div>`:''}
     </div></article>`;
 }
@@ -620,12 +647,14 @@ $('queue').addEventListener('click',async e=>{
   const a=b.dataset.a;
   if(a==='undo'){await writeDecs(r.m,{[r.k]:{st:null,por:meuId(),em:new Date().toISOString()}});return}
   const g=f=>it.querySelector(`[data-f="${f}"]`).value||null;
+  if(!g('area')||!g('causa')){toast('Escolha a área responsável e a causa antes de '+(a==='Mantida'?'manter.':'expurgar.'));it.querySelector(`[data-f="${g('area')?'causa':'area'}"]`).focus();return}
   await writeDecs(r.m,{[r.k]:{st:a,area:g('area'),causa:g('causa'),obs:g('obs'),por:meuId(),em:new Date().toISOString()}});
   toast(a==='Mantida'?'Mantida no CSAT':'Expurgada do CSAT');
 });
 $('queue').addEventListener('change',async e=>{ // ajustar área/causa de algo já decidido
   const f=e.target.dataset.f;if(!f)return;const it=e.target.closest('.it');const r=ROWS.find(x=>x.k===it.dataset.k);const d=decOf(r);
-  if(!d||!canWrite)return;await writeDecs(r.m,{[r.k]:{...d,[f]:e.target.value||null,por:meuId(),em:new Date().toISOString()}});
+  const s=x=>it.querySelector(`[data-f="${x}"]`);if(f==='area'){const da=LISTA[s('area').value]||[],c=s('causa').value;s('causa').innerHTML=optsCausa(s('area').value,c||(da.length===1?da[0]:''))}
+  if(!d||!canWrite)return;await writeDecs(r.m,{[r.k]:{...d,area:s('area').value||null,causa:s('causa').value||null,obs:s('obs').value||null,por:meuId(),em:new Date().toISOString()}});
 });
 $('bulk').onclick=async()=>{
   const l=qList(filtered()).filter(r=>stOf(r)==='Pendente'&&r.com&&r.ai&&sugSt(r.ai.rel));
@@ -783,7 +812,7 @@ function rules(r){
   else if(has('troca','trocar','devolu'))[area,causa]=['Política de Trocas e Devoluções','Política de Troca'];
   else if(has('estorno','reembolso'))[area,causa]=['Financeiro','Estorno/Reembolso'];
   else if(has('loja','vendedora','shopping'))[area,causa]=['Loja Física','Atendimento em Loja Física'];
-  else if(has('site','pagamento','cartão','pix'))[area,causa]=['Digital (E-commerce/Site)','Pagamento/Antifraude'];
+  else if(has('site','pagamento','cartão','pix'))[area,causa]=['Digital','Pagamento/Antifraude'];
   else if(has('defeito','qualidade','quebr','descasc','oxid'))[area,causa]=['Desenvolvimento & Produto','Qualidade do Produto'];
   const rel=at&&area?'Ambos':at?'Atendimento':area?'Outra área':'Revisar';
   if(rel==='Atendimento')[area,causa]=['Customer Experience',has('demora')?'Demora no Atendimento':has('retorno','respond','resposta')?'Falta de Retorno':'Falha na Condução do Atendimento'];
@@ -971,7 +1000,7 @@ $('agRes').addEventListener('click',async e=>{
   if(rt){const it=findIt(rt.closest('[data-i]').dataset.i);if(it)reanalisar(it);return}
   const ra=e.target.closest('[data-act="reana"]');if(ra){const it=findIt(ra.closest('[data-i]').dataset.i);if(it)reanalisar(it);return}
   const b=e.target.closest('[data-act="keep"],[data-act="purge"]');if(!b)return;const it=findIt(b.closest('[data-i]').dataset.i);if(!it)return;const r=it.res,row=it.row;
-  await writeDecs(row.m,{[row.k]:{st:b.dataset.act==='purge'?'Expurgada':'Mantida',area:AREAS.includes(r.area)?r.area:null,causa:CAUSAS.includes(r.causa)?r.causa:null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:meuId(),em:new Date().toISOString()}});
+  await writeDecs(row.m,{[row.k]:{st:b.dataset.act==='purge'?'Expurgada':'Mantida',area:AREAS.includes(nome(r.area))?nome(r.area):null,causa:CAUSAS.includes(nome(r.causa))?nome(r.causa):null,obs:('Agente IA: '+(r.veredito||'')).slice(0,300),por:meuId(),em:new Date().toISOString()}});
   toast((b.dataset.act==='purge'?'Expurgada':'Mantida')+' — ticket #'+row.t+' (veja em Classificação › Situação)');renderAg();
 });
 $('agRes').addEventListener('submit',async e=>{
@@ -1082,7 +1111,7 @@ async function applyBatch(){
   const l=batchApplicable();if(!l.length)return;const m=l.filter(it=>it.res.decisao==='Manter').length;
   if(!await ask('Aplicar conclusões?',`${l.length} avaliações pendentes serão classificadas conforme a análise da IA: ${m} mantidas e ${l.length-m} expurgadas. O veredito vai para a observação, e dá para desfazer uma a uma na Classificação.`))return;
   const em=new Date().toISOString();
-  await saveDecs(l.map(it=>[it.row,{st:it.res.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(it.res.area)?it.res.area:null,causa:CAUSAS.includes(it.res.causa)?it.res.causa:null,obs:('Agente IA: '+(it.res.veredito||'')).slice(0,300),por:meuId(),em}]));
+  await saveDecs(l.map(it=>[it.row,{st:it.res.decisao==='Expurgar'?'Expurgada':'Mantida',area:AREAS.includes(nome(it.res.area))?nome(it.res.area):null,causa:CAUSAS.includes(nome(it.res.causa))?nome(it.res.causa):null,obs:('Agente IA: '+(it.res.veredito||'')).slice(0,300),por:meuId(),em}]));
   toast(l.length+' avaliações classificadas');renderAg();refreshApply();
 }
 renderZd();
